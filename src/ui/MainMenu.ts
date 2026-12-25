@@ -143,6 +143,13 @@ export class MainMenu {
     );
     enterBtn.addEventListener('click', () => this.close());
 
+    const fpBtn = el('button', { class: 'btn subtle menu-secondary-cta', id: 'menu-enter-fp' }, 'First-Person VR View');
+    fpBtn.addEventListener('click', () => {
+      this.close();
+      this.controls.enterFirstPersonVR(false);
+      this.onToast('First-Person VR · Move mouse to look, WASD to walk, Click to inspect, Esc to exit');
+    });
+
     const vrBtn = el('button', { class: 'btn subtle menu-secondary-cta', id: 'menu-enter-vr' }, this.t('enterVr'));
     vrBtn.addEventListener('click', () => {
       this.close();
@@ -164,7 +171,7 @@ export class MainMenu {
         ),
       ),
       navList,
-      el('div', { class: 'menu-sidebar-foot' }, enterBtn, vrBtn),
+      el('div', { class: 'menu-sidebar-foot' }, enterBtn, fpBtn, vrBtn),
     );
 
     const content = el('section', { class: 'menu-content' });
@@ -183,7 +190,38 @@ export class MainMenu {
 
   private renderHome(parent: HTMLElement): void {
     const info = this.settings.getCountryInfo();
+
+    // Dedicated First-Person Immersive VR Preview card right inside the Main Menu
+    const launchFpBtn = el('button', { class: 'btn vr-cta', id: 'menu-home-fp' }, 'Enter First-Person View');
+    launchFpBtn.addEventListener('click', () => {
+      this.close();
+      this.controls.enterFirstPersonVR(false);
+      this.onToast('First-Person VR · Move mouse to look, WASD walk, Click any item to inspect');
+    });
+
+    const launchStereoBtn = el('button', { class: 'btn subtle', id: 'menu-home-stereo' }, 'VR Goggles Stereo Preview');
+    launchStereoBtn.addEventListener('click', () => {
+      this.close();
+      this.controls.enterFirstPersonVR(true);
+      this.onToast('Stereoscopic VR Goggles Preview active · Press Esc to exit');
+    });
+
     parent.append(
+      el(
+        'div',
+        { class: 'vr-preview-banner' },
+        el(
+          'div',
+          { class: 'vr-preview-text' },
+          el('div', { class: 'vr-preview-title' }, 'Immersive First-Person VR Preview'),
+          el(
+            'div',
+            { class: 'vr-preview-desc' },
+            'Step inside at real 1.68 m human eye level with full 360° head-look, clean hidden UI, click-to-inspect real store products, and optional side-by-side VR goggles stereo view.',
+          ),
+        ),
+        el('div', { class: 'vr-preview-actions' }, launchFpBtn, launchStereoBtn),
+      ),
       el('h2', { class: 'menu-section-h' }, this.t('chooseSpace')),
       el(
         'p',

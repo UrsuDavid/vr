@@ -227,16 +227,17 @@ function woodGrain(along: number, across: number, seed: number): number {
 }
 
 function woodSet(tone: WoodTone, seed: number): TextureSet {
-  return raster({ size: 256, tile: 1, normalStrength: 1.2 }, (u, v, px) => {
-    const warp = fbm(u, v, 2, 2, 3, seed) * 0.08;
-    const rings = fract(v * 26 + warp * 30 + fbm(u, v, 3, 1, 2, seed + 4) * 1.5);
+  return raster({ size: 512, tile: 0.9, normalStrength: 1.6 }, (u, v, px) => {
+    const warp = fbm(u, v, 2, 2, 4, seed) * 0.085;
+    const rings = fract(v * 28 + warp * 32 + fbm(u, v, 3, 1, 3, seed + 4) * 1.6);
     const ring = Math.pow(Math.abs(rings * 2 - 1), 5);
-    const streak = fbm(u, v, 4, 96, 3, seed + 9);
-    const pores = valueNoise(u * 128, v * 512, 128, 512, seed + 2);
-    const t = clamp01(ring * 0.5 + streak * 0.45 + (pores > 0.83 ? 0.2 : 0));
+    const streak = fbm(u, v, 4, 112, 3, seed + 9);
+    const pores = valueNoise(u * 160, v * 512, 160, 512, seed + 2);
+    const poreDepth = pores > 0.84 ? (pores - 0.84) * 2.2 : 0;
+    const t = clamp01(ring * 0.52 + streak * 0.42 + poreDepth * 0.35);
     setMix(px, tone.light, tone.dark, t);
-    px.h = 1 - t * 0.6 - (pores > 0.83 ? 0.25 : 0);
-    px.rough = 0.5 + t * 0.18;
+    px.h = 1 - t * 0.58 - poreDepth * 0.4;
+    px.rough = 0.46 + t * 0.22 + poreDepth * 0.2;
   });
 }
 
@@ -316,7 +317,7 @@ function chevronSet(tone: WoodTone, seed: number): TextureSet {
 // ---------------------------------------------------------------------------
 
 function weaveSet(threads: number, tile: number, slub: number, seed: number): TextureSet {
-  return raster({ size: 256, tile, normalStrength: 3 }, (u, v, px) => {
+  return raster({ size: 512, tile, normalStrength: 3.6 }, (u, v, px) => {
     const tx = u * threads;
     const ty = v * threads;
     const cx = Math.floor(tx);
@@ -326,32 +327,37 @@ function weaveSet(threads: number, tile: number, slub: number, seed: number): Te
     const fx = fract(tx);
     const fy = fract(ty);
     const prof = over ? Math.sin(Math.PI * fy) : Math.sin(Math.PI * fx);
+    const cross = over ? Math.sin(Math.PI * fx) : Math.sin(Math.PI * fy);
     const fibre = valueNoise(u * threads * 4, v * threads * 4, threads * 4, threads * 4, seed + 1);
-    const h = Math.pow(Math.max(prof, 0), 0.7) * thick;
-    px.h = h * 0.8 + fibre * 0.2;
-    setGrey(px, 0.78 + h * 0.18 + fibre * 0.06 - slub * 0.05 * (1 - thick));
-    px.rough = 0.86 + fibre * 0.1;
+    const mottle = fbm(u, v, 3, 3, 3, seed + 19);
+    const h = Math.pow(Math.max(prof, 0), 0.65) * (0.78 + 0.22 * cross) * thick;
+    px.h = h * 0.82 + fibre * 0.18;
+    const melange = over ? 0.035 : -0.025;
+    setGrey(px, 0.77 + h * 0.19 + fibre * 0.05 + melange + (mottle - 0.5) * 0.06 - slub * 0.05 * (1 - thick));
+    px.rough = 0.85 + fibre * 0.11;
   });
 }
 
 function velvetSet(seed: number): TextureSet {
-  return raster({ size: 256, tile: 0.5, normalStrength: 0.8 }, (u, v, px) => {
-    const n = fbm(u, v, 6, 6, 4, seed);
-    const crush = fbm(u, v, 3, 2, 3, seed + 3);
-    setGrey(px, 0.86 + n * 0.1 + crush * 0.04);
-    px.h = n;
-    px.rough = 0.62 + crush * 0.15;
+  return raster({ size: 512, tile: 0.45, normalStrength: 1.15 }, (u, v, px) => {
+    const n = fbm(u, v, 8, 8, 4, seed);
+    const crush = fbm(u, v, 3, 2, 4, seed + 3);
+    const pile = valueNoise(u * 128, v * 128, 128, 128, seed + 11);
+    setGrey(px, 0.82 + n * 0.1 + crush * 0.08 + (pile - 0.5) * 0.04);
+    px.h = n * 0.7 + pile * 0.3;
+    px.rough = 0.52 + crush * 0.22;
   });
 }
 
 function boucleSet(seed: number): TextureSet {
-  return raster({ size: 256, tile: 0.09, normalStrength: 5 }, (u, v, px) => {
-    const a = fbm(u, v, 16, 16, 3, seed);
-    const b = valueNoise(u * 48, v * 48, 48, 48, seed + 5);
-    const loops = Math.pow(Math.max(a, b), 1.8);
-    setGrey(px, 0.78 + loops * 0.22);
+  return raster({ size: 512, tile: 0.1, normalStrength: 5.8 }, (u, v, px) => {
+    const a = fbm(u, v, 18, 18, 4, seed);
+    const b = valueNoise(u * 56, v * 56, 56, 56, seed + 5);
+    const curls = valueNoise(u * 112, v * 112, 112, 112, seed + 13);
+    const loops = Math.pow(Math.max(a * 0.9, b), 1.65) * 0.78 + curls * 0.22;
+    setGrey(px, 0.72 + loops * 0.28);
     px.h = loops;
-    px.rough = 0.96;
+    px.rough = 0.97;
   });
 }
 
@@ -417,15 +423,17 @@ function marbleSet(seed: number): TextureSet {
 }
 
 function travertineSet(seed: number): TextureSet {
-  return raster({ size: 256, tile: 0.8, normalStrength: 2 }, (u, v, px) => {
-    const band = fbm(u, v, 2, 14, 4, seed);
-    const pits = valueNoise(u * 64, v * 96, 64, 96, seed + 4);
-    const pit = pits > 0.9 ? (pits - 0.9) * 10 : 0;
-    const base: RGB = [0.92, 0.86, 0.76];
-    const deep: RGB = [0.76, 0.66, 0.53];
-    setMix(px, base, deep, clamp01(band * 0.7 + pit * 0.6));
-    px.h = 1 - pit;
-    px.rough = 0.45 + pit * 0.4;
+  return raster({ size: 512, tile: 0.75, normalStrength: 2.8 }, (u, v, px) => {
+    const warp = fbm(u, v, 2, 4, 3, seed + 9) * 0.06;
+    const band = fbm(u, fract(v + warp), 2, 18, 4, seed);
+    const fineBand = fbm(u, v, 4, 36, 3, seed + 17);
+    const pits = valueNoise(u * 48, v * 144, 48, 144, seed + 4);
+    const pit = pits > 0.87 ? (pits - 0.87) * 7.6 : 0;
+    const base: RGB = [0.93, 0.88, 0.79];
+    const deep: RGB = [0.74, 0.65, 0.53];
+    setMix(px, base, deep, clamp01(band * 0.58 + fineBand * 0.24 + pit * 0.65));
+    px.h = 1 - pit * 0.9 - fineBand * 0.12;
+    px.rough = 0.42 + pit * 0.45 + band * 0.12;
   });
 }
 

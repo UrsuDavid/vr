@@ -29,8 +29,9 @@ export interface MeasureState {
 export class DesktopControls {
   cameraMode: CameraMode = 'walk';
   tool: InteractionTool = 'select';
-  eyeHeight = 1.62;
+  eyeHeight = 1.68;
   snapToGrid = false;
+  immersiveFps = false;
 
   readonly teleportVisual = new TeleportVisual();
   readonly measureGroup = new THREE.Group();
@@ -126,7 +127,54 @@ export class DesktopControls {
 
   setCameraMode(mode: CameraMode): void {
     if (mode === this.cameraMode) return;
+    if (mode !== 'walk' && this.immersiveFps) {
+      this.exitFirstPersonVR();
+    }
     this.applyCameraMode(mode, false);
+    this.notify();
+  }
+
+  /**
+   * Enter true First-Person Immersive VR Preview:
+   *  - Standing 1.68 m eye-level camera inside the room
+   *  - Requests Pointer Lock for natural 360° head-turn mouse-look (with graceful fallback)
+   *  - Optional real-time Stereoscopic VR Goggles side-by-side rendering
+   */
+  enterFirstPersonVR(stereo = false): void {
+    this.immersiveFps = true;
+    this.eyeHeight = 1.68;
+    if (this.cameraMode !== 'walk') {
+      this.applyCameraMode('walk', false);
+    } else {
+      this.camPos.y = this.eyeHeight;
+      this.syncFpsCamera();
+    }
+    this.setTool('select');
+    this.engine.setStereoPreview(stereo);
+    try {
+      this.dom.requestPointerLock?.();
+    } catch {
+      // Fallback: drag-look works if browser blocks pointer lock
+    }
+    this.notify();
+  }
+
+  exitFirstPersonVR(): void {
+    if (!this.immersiveFps && !this.engine.stereoPreview) return;
+    this.immersiveFps = false;
+    this.engine.setStereoPreview(false);
+    if (document.pointerLockElement === this.dom) {
+      try {
+        document.exitPointerLock?.();
+      } catch {
+        // Ignore
+      }
+    }
+    this.notify();
+  }
+
+  toggleStereoPreview(): void {
+    this.engine.setStereoPreview(!this.engine.stereoPreview);
     this.notify();
   }
 
@@ -460,20 +508,35 @@ export class DesktopControls {
     return this.raycaster.ray.intersectPlane(plane, out) ? out : null;
   }
 
-  private raycastSelectable():
+  private findOwningUid(obj: THREE.Object3D | null): string | undefined {
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (typeof cur.userData?.uid === 'string' && cur.userData.uid.length > 0) {
+        return cur.userData.uid;
+      }
+      cur = cur.parent;
+    }
+    return undefined;
+  }
+
+  private raycastSelectable(fromCenter = false):
     | { kind: 'item'; uid: string; point: THREE.Vector3 }
     | { kind: 'wall'; index: number; point: THREE.Vector3 }
     | null {
-    this.raycaster.setFromCamera(this.ndc, this.engine.camera);
+    if (fromCenter) {
+      this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
+    } else {
+      this.raycaster.setFromCamera(this.ndc, this.engine.camera);
+    }
     const itemHits = this.raycaster.intersectObjects(this.engine.products.getPickables(), true);
-    if (itemHits.length > 0) {
-      const hit = itemHits[0];
-      const uid = hit.object.userData.uid as string | undefined;
+    for (const hit of itemHits) {
+      if (!hit.object.visible) continue;
+      const uid = this.findOwningUid(hit.object);
       if (uid) return { kind: 'item', uid, point: hit.point.clone() };
     }
     const wallHits = this.raycaster.intersectObjects(this.engine.room.wallMeshes, false);
-    if (wallHits.length > 0) {
-      const hit = wallHits[0];
+    for (const hit of wallHits) {
+      if (!hit.object.visible) continue;
       const index = hit.object.userData.wallIndex as number | undefined;
       if (typeof index === 'number') return { kind: 'wall', index, point: hit.point.clone() };
     }
@@ -505,6 +568,28 @@ export class DesktopControls {
 
   private onPointerDown = (e: PointerEvent): void => {
     if (this.engine.renderer.xr.isPresenting) return;
+
+    // In First-Person Pointer-Lock mode: Left-click inspects item at center gaze reticle, Right-click teleports
+    if (document.pointerLockElement === this.dom) {
+      if (e.button === 0) {
+        const picked = this.raycastSelectable(true);
+        if (picked?.kind === 'item') {
+          this.store.setSelection({ kind: 'item', uid: picked.uid });
+        } else if (picked?.kind === 'wall') {
+          this.store.setSelection({ kind: 'wall', index: picked.index });
+        } else {
+          this.store.setSelection(null);
+        }
+      } else if (e.button === 2) {
+        this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.engine.camera);
+        const hits = this.raycaster.intersectObjects(this.engine.getTeleportTargets(), true);
+        if (hits.length > 0) {
+          this.teleportTo(hits[0].point.x, hits[0].point.z);
+        }
+      }
+      return;
+    }
+
     this.pointerDown = true;
     this.pointerButton = e.button;
     this.pointerStartX = e.clientX;
@@ -584,6 +669,18 @@ export class DesktopControls {
 
   private onPointerMove = (e: PointerEvent): void => {
     if (this.engine.renderer.xr.isPresenting) return;
+
+    // Genuine First-Person VR head-look when Pointer Lock is active (no button hold needed!)
+    if (document.pointerLockElement === this.dom) {
+      this.glideTargetYaw = null;
+      this.glideTargetPitch = null;
+      const sensitivity = 0.0026 * this.engine.settings.data.lookSensitivity;
+      this.yaw -= e.movementX * sensitivity;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * sensitivity, -1.42, 1.42);
+      this.syncFpsCamera();
+      return;
+    }
+
     this.updateNDC(e);
 
     if (this.pointerDown) {
@@ -812,12 +909,21 @@ export class DesktopControls {
     }
 
     if (code === 'Escape') {
+      if (this.immersiveFps) {
+        this.exitFirstPersonVR();
+        return;
+      }
       if (this.tool === 'measure') {
         this.setTool('select');
         return;
       }
       this.store.setSelection(null);
       this.setTool('select');
+      return;
+    }
+    if (code === 'KeyF') {
+      if (this.immersiveFps) this.exitFirstPersonVR();
+      else this.enterFirstPersonVR(false);
       return;
     }
     if (code === 'KeyT') {

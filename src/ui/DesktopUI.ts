@@ -116,12 +116,16 @@ export class DesktopUI {
   private readonly hintbar: HTMLElement;
   private readonly fpsBadge: HTMLElement;
   private readonly toastEl: HTMLElement;
+  private readonly fpHud: HTMLElement;
+  private readonly fpReticle: HTMLElement;
   private readonly vrBtn: HTMLButtonElement;
 
   private menuBtn!: HTMLButtonElement;
   private selectToolBtn!: HTMLButtonElement;
   private teleportToolBtn!: HTMLButtonElement;
   private measureToolBtn!: HTMLButtonElement;
+  private fpModeBtn!: HTMLButtonElement;
+  private fpStereoBtn!: HTMLButtonElement;
   private walkModeBtn!: HTMLButtonElement;
   private flyModeBtn!: HTMLButtonElement;
   private orbitModeBtn!: HTMLButtonElement;
@@ -158,6 +162,8 @@ export class DesktopUI {
     this.hintbar = el('div', { class: 'hintbar', id: 'studio-hintbar' });
     this.fpsBadge = el('div', { class: 'fps-badge hidden', id: 'fps-badge' }, '60 FPS');
     this.toastEl = el('div', { class: 'toast', id: 'studio-toast' });
+    this.fpReticle = el('div', { class: 'fp-reticle hidden', id: 'fp-reticle' });
+    this.fpHud = this.buildFirstPersonHud();
 
     this.mount.append(
       this.topbar,
@@ -168,6 +174,8 @@ export class DesktopUI {
       this.popover,
       this.hintbar,
       this.fpsBadge,
+      this.fpReticle,
+      this.fpHud,
       this.toastEl,
     );
 
@@ -239,7 +247,16 @@ export class DesktopUI {
       }
     });
 
+    let lastImmersive = false;
     this.controls.onChange(() => {
+      if (this.controls.immersiveFps !== lastImmersive) {
+        lastImmersive = this.controls.immersiveFps;
+        if (lastImmersive) {
+          this.setRightCollapsed(true);
+        } else {
+          this.setRightCollapsed(false);
+        }
+      }
       this.renderToolbarState();
       this.renderHintbar();
       if (this.activePopover === 'views' && !this.isDraggingControl) this.renderPopover();
@@ -348,6 +365,31 @@ export class DesktopUI {
     this.renderPopover();
   }
 
+  private buildFirstPersonHud(): HTMLElement {
+    const label = el(
+      'span',
+      { class: 'fp-hud-text' },
+      'First-Person VR · Mouse to look · WASD walk · Click item to inspect · Right-click teleport',
+    );
+    this.fpStereoBtn = el('button', { class: 'btn subtle', id: 'fp-stereo-btn', title: 'Toggle side-by-side 3D VR Goggles Stereo preview' }, 'VR Stereo: Off');
+    this.fpStereoBtn.addEventListener('click', () => {
+      this.controls.toggleStereoPreview();
+    });
+
+    const menuBtn = el('button', { class: 'btn subtle', id: 'fp-menu-btn' }, '☰ Menu');
+    menuBtn.addEventListener('click', () => {
+      this.controls.exitFirstPersonVR();
+      this.mainMenu.open('home');
+    });
+
+    const exitBtn = el('button', { class: 'btn vr-cta', id: 'fp-exit-btn' }, 'Exit First-Person (Esc)');
+    exitBtn.addEventListener('click', () => {
+      this.controls.exitFirstPersonVR();
+    });
+
+    return el('div', { class: 'fp-hud hidden', id: 'fp-hud' }, label, this.fpStereoBtn, menuBtn, exitBtn);
+  }
+
   private buildTopbar(): HTMLElement {
     const bar = el('header', { class: 'topbar', role: 'toolbar', 'aria-label': 'Studio controls' });
 
@@ -369,6 +411,9 @@ export class DesktopUI {
 
     const toolGroup = el('div', { class: 'seg-group' }, this.selectToolBtn, this.teleportToolBtn, this.measureToolBtn);
 
+    this.fpModeBtn = el('button', { class: 'btn', id: 'mode-fp', title: 'Immersive First-Person VR view at 1.68 m eye level (F)' }, '1st Person');
+    this.fpModeBtn.addEventListener('click', () => this.controls.enterFirstPersonVR(false));
+
     this.walkModeBtn = el('button', { class: 'btn', id: 'mode-walk', title: 'Eye-level walkthrough (V)' }, 'Walk');
     this.walkModeBtn.addEventListener('click', () => this.controls.setCameraMode('walk'));
 
@@ -378,7 +423,7 @@ export class DesktopUI {
     this.orbitModeBtn = el('button', { class: 'btn', id: 'mode-orbit', title: 'Architectural orbit & cutaway (V)' }, 'Orbit');
     this.orbitModeBtn.addEventListener('click', () => this.controls.setCameraMode('orbit'));
 
-    const viewGroup = el('div', { class: 'seg-group' }, this.walkModeBtn, this.flyModeBtn, this.orbitModeBtn);
+    const viewGroup = el('div', { class: 'seg-group' }, this.fpModeBtn, this.walkModeBtn, this.flyModeBtn, this.orbitModeBtn);
 
     this.viewsBtn = el('button', { class: 'btn', id: 'btn-views', title: 'Camera presets, lens FOV & graphics' }, 'Camera ▾');
     this.viewsBtn.addEventListener('click', () => {
@@ -491,10 +536,18 @@ export class DesktopUI {
   }
 
   private renderToolbarState(): void {
+    const fp = this.controls.immersiveFps;
+    document.body.classList.toggle('immersive-fps', fp);
+    this.fpHud.classList.toggle('hidden', !fp);
+    this.fpReticle.classList.toggle('hidden', !fp);
+    this.fpStereoBtn.textContent = this.engine.stereoPreview ? 'VR Stereo: ON' : 'VR Stereo: Off';
+    this.fpStereoBtn.classList.toggle('active', this.engine.stereoPreview);
+
     this.selectToolBtn.classList.toggle('active', this.controls.tool === 'select');
     this.teleportToolBtn.classList.toggle('active', this.controls.tool === 'teleport');
     this.measureToolBtn.classList.toggle('active', this.controls.tool === 'measure');
-    this.walkModeBtn.classList.toggle('active', this.controls.cameraMode === 'walk');
+    this.fpModeBtn.classList.toggle('active', fp);
+    this.walkModeBtn.classList.toggle('active', !fp && this.controls.cameraMode === 'walk');
     this.flyModeBtn.classList.toggle('active', this.controls.cameraMode === 'fly');
     this.orbitModeBtn.classList.toggle('active', this.controls.cameraMode === 'orbit');
     this.undoBtn.disabled = !this.store.canUndo();

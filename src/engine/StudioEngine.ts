@@ -53,6 +53,8 @@ export class StudioEngine {
   private lastShadowBake = 0;
   private fpsFrames = 0;
   private fpsSampleStart = performance.now();
+  stereoPreview = false;
+  private readonly stereoCamera = new THREE.StereoCamera();
 
   private readonly frameCallbacks = new Set<(dt: number, now: number) => void>();
   private readonly fpsListeners = new Set<(fps: number) => void>();
@@ -351,6 +353,17 @@ export class StudioEngine {
     }
   };
 
+  setStereoPreview(enabled: boolean): void {
+    this.stereoPreview = enabled;
+    this.stereoCamera.eyeSep = 0.064;
+    if (!enabled) {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, w, h);
+    }
+  }
+
   private tick = (now: number): void => {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
@@ -381,7 +394,26 @@ export class StudioEngine {
       this.lastShadowBake = now;
     }
 
-    if (this.renderer.xr.isPresenting || !this.composer) {
+    if (this.stereoPreview && !this.renderer.xr.isPresenting) {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+      const halfW = Math.floor(w / 2);
+      this.camera.updateMatrixWorld();
+      this.stereoCamera.aspect = 0.5;
+      this.stereoCamera.update(this.camera);
+
+      this.renderer.setScissorTest(true);
+      this.renderer.setScissor(0, 0, halfW, h);
+      this.renderer.setViewport(0, 0, halfW, h);
+      this.renderer.render(this.scene, this.stereoCamera.cameraL);
+
+      this.renderer.setScissor(halfW, 0, w - halfW, h);
+      this.renderer.setViewport(halfW, 0, w - halfW, h);
+      this.renderer.render(this.scene, this.stereoCamera.cameraR);
+
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, w, h);
+    } else if (this.renderer.xr.isPresenting || !this.composer) {
       this.renderer.render(this.scene, this.camera);
     } else {
       this.composer.render();
