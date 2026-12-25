@@ -735,6 +735,63 @@
       "materials": ["ceramic", "terracotta", "rattan"],
       "accentMaterials": ["ceramic"],
       "accentColors": "ceramic"
+    },
+    {
+      "id": "casa-serena-teak-lounger",
+      "brand": "Casa Serena",
+      "name": "Sol Sun Lounger",
+      "category": "Outdoor",
+      "builder": "outdoorLounger",
+      "description": "Reclining architectural teak terrace lounger with plush weather-resistant linen cushion.",
+      "price": 790,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Standard", "w": 0.78, "d": 2.02, "h": 0.78, "price": 790 },
+        { "name": "Double Daybed", "w": 1.48, "d": 2.05, "h": 0.78, "price": 1390 }
+      ],
+      "colors": "fabric",
+      "materials": ["linen", "fabric", "boucle"],
+      "accentMaterials": ["oak", "walnut", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "kova-garden-firepit",
+      "brand": "Kova Living",
+      "name": "Ember Fire Pit Table",
+      "category": "Outdoor",
+      "builder": "firePit",
+      "description": "Sculpted stone outdoor fire pit bowl with animated flames, volcanic stones and warm evening glow.",
+      "price": 1190,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Ø 105", "w": 1.05, "d": 1.05, "h": 0.42, "price": 1190 },
+        { "name": "Ø 130", "w": 1.3, "d": 1.3, "h": 0.44, "price": 1490 }
+      ],
+      "colors": "stone",
+      "materials": ["travertine", "marble", "terracotta", "metal"],
+      "accentMaterials": ["brass", "metal"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "casa-serena-patio-umbrella",
+      "brand": "Casa Serena",
+      "name": "Ombra Terrace Parasol",
+      "category": "Outdoor",
+      "builder": "patioUmbrella",
+      "description": "Architectural octagonal sun umbrella with weighted stone base and linen canopy.",
+      "price": 540,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Ø 260", "w": 2.6, "d": 2.6, "h": 2.55, "price": 540 },
+        { "name": "Ø 320", "w": 3.2, "d": 3.2, "h": 2.7, "price": 690 }
+      ],
+      "colors": "fabric",
+      "materials": ["linen", "fabric"],
+      "accentMaterials": ["oak", "metal", "brass"],
+      "accentColors": "wood"
     }
   ]
 }

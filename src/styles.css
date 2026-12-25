@@ -270,6 +270,7 @@ body {
 
 .drawer.left {
   left: 14px;
+  bottom: 242px;
 }
 
 .drawer.right {
@@ -1204,6 +1205,150 @@ input[type='range']::-webkit-slider-thumb:hover {
   background: var(--accent-ink);
 }
 
+/* ---- 2D Blueprint Minimap ---- */
+
+.minimap-card {
+  pointer-events: auto;
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  z-index: 25;
+}
+
+.minimap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.minimap-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 3px;
+}
+
+.minimap-close:hover {
+  color: var(--text);
+}
+
+.minimap-card canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+/* ---- StudioApps Modal (Custom 3D Creator & Shopping List) ---- */
+
+.app-modal-card {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(620px, calc(100vh - 40px));
+  background: var(--bg-glass-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.58);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-modal-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.creator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.creator-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.glb-drop-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.budget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.budget-total {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.budget-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+
+.budget-row:hover {
+  background: rgba(217, 154, 78, 0.1);
+  border-color: rgba(217, 154, 78, 0.4);
+}
+
 .toast {
   position: fixed;
   bottom: 52px;
@@ -1237,6 +1382,12 @@ input[type='range']::-webkit-slider-thumb:hover {
   }
   .hintbar {
     display: none;
+  }
+  .minimap-card {
+    display: none;
+  }
+  .creator-grid {
+    grid-template-columns: 1fr;
   }
   .menu-shell {
     grid-template-columns: 1fr;

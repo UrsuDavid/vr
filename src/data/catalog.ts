@@ -147,6 +147,19 @@ export function getProduct(id: string): Product | undefined {
   return byId.get(id);
 }
 
+/** Register a user-created custom product or uploaded glTF/GLB model at runtime. */
+export function registerCustomProduct(product: Product): Product {
+  if (!byId.has(product.id)) {
+    PRODUCTS.unshift(product);
+  }
+  byId.set(product.id, product);
+  return product;
+}
+
+export function getAllBrands(): string[] {
+  return Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort();
+}
+
 export function formatPrice(value: number, currency: string): string {
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);

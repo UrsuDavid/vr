@@ -6,28 +6,25 @@ import { getProduct } from '../data/catalog';
 import { TeleportVisual } from './TeleportVisual';
 
 /**
- * Full-freedom desktop & touch camera + teleportation + manipulation controller.
- *
- * Camera modes:
- *  - 'walk'  — Standing eye-level walkthrough inside the room (WASD / arrows walk,
- *              Space / C adjust eye height, drag to look 360°, click-or-drag floor
- *              to teleport & orient where you want to face).
- *  - 'fly'   — Free 6-DOF Drone camera anywhere inside or outside the house (WASD
- *              flies along 3D look direction, Space / E up, C / Shift down, drag look).
- *  - 'orbit' — Smooth architectural orbit / dollhouse cutaway (drag orbit, right-drag
- *              pan, scroll zoom).
- *
- * Instant Camera Presets:
- *  - 'eye'     — Standing eye-level living view
- *  - 'corner'  — Wide architectural diagonal showcase
- *  - 'window'  — Facing the panoramic window & terrace
- *  - 'top'     — Clean overhead architectural floorplan view
- *  - 'terrace' — Outside on the cedar terrace looking into the sunlit room
+ * AAA-grade movement, camera, teleportation, drag-placement & 3D Tape Measure controller:
+ *  - Smooth velocity inertia (exponential acceleration & damping) in Walk & Fly modes
+ *  - Shift to Sprint, gentle natural head-bob (disabled in Reduced Motion)
+ *  - Seamless indoor-to-terrace-to-garden walking and teleportation
+ *  - Three camera modes: 'walk' (eye-level), 'fly' (6-DOF free drone), 'orbit' (cutaway)
+ *  - Three tools: 'select' (pick/drag), 'teleport' (click or drag-to-aim), 'measure' (2-point 3D tape measure)
+ *  - Bulletproof bug prevention: clears stuck keys on window blur, clamps grazing drag rays,
+ *    and supports both left- and right-mouse drag look cleanly.
  */
 
 export type CameraMode = 'walk' | 'fly' | 'orbit';
-export type InteractionTool = 'select' | 'teleport';
+export type InteractionTool = 'select' | 'teleport' | 'measure';
 export type ViewPresetId = 'eye' | 'corner' | 'window' | 'top' | 'terrace';
+
+export interface MeasureState {
+  start: THREE.Vector3 | null;
+  end: THREE.Vector3 | null;
+  distanceMeters: number;
+}
 
 export class DesktopControls {
   cameraMode: CameraMode = 'walk';
@@ -36,6 +33,9 @@ export class DesktopControls {
   snapToGrid = false;
 
   readonly teleportVisual = new TeleportVisual();
+  readonly measureGroup = new THREE.Group();
+  readonly measureState: MeasureState = { start: null, end: null, distanceMeters: 0 };
+
   private readonly orbit: OrbitControls;
   private readonly raycaster = new THREE.Raycaster();
   private readonly ndc = new THREE.Vector2();
@@ -44,15 +44,18 @@ export class DesktopControls {
   private readonly dragOffset = new THREE.Vector3();
   private readonly hitPoint = new THREE.Vector3();
 
-  // First-person / Free-fly pose & smooth glide target
+  // Smooth inertial motion state
   private yaw = -0.58;
   private pitch = -0.14;
   private readonly camPos = new THREE.Vector3(-1.45, 1.62, 2.05);
+  private readonly velocity = new THREE.Vector3();
+  private walkBobPhase = 0;
+
   private glideTargetPos: THREE.Vector3 | null = null;
   private glideTargetYaw: number | null = null;
   private glideTargetPitch: number | null = null;
 
-  // Pointer & drag-aim teleport state
+  // Pointer & drag state
   private pointerDown = false;
   private pointerButton = 0;
   private pointerStartX = 0;
@@ -64,6 +67,11 @@ export class DesktopControls {
   private aimingTeleportPoint: THREE.Vector3 | null = null;
   private aimingTeleportYaw: number | undefined = undefined;
 
+  // Tape measure 3D visuals
+  private readonly measureLine: THREE.Line;
+  private readonly measureDotA: THREE.Mesh;
+  private readonly measureDotB: THREE.Mesh;
+
   private readonly listeners = new Set<() => void>();
   private readonly dom: HTMLElement;
 
@@ -71,12 +79,35 @@ export class DesktopControls {
     this.dom = engine.renderer.domElement;
     this.engine.scene.add(this.teleportVisual.root);
 
+    // 3D Tape Measure visualizers
+    this.measureGroup.name = 'MeasureTool';
+    const dotGeo = new THREE.SphereGeometry(0.032, 16, 12);
+    const dotMat = new THREE.MeshBasicMaterial({ color: '#eab46d', depthTest: false });
+    this.measureDotA = new THREE.Mesh(dotGeo, dotMat);
+    this.measureDotB = new THREE.Mesh(dotGeo, dotMat);
+    this.measureDotA.renderOrder = 20;
+    this.measureDotB.renderOrder = 20;
+    this.measureDotA.visible = false;
+    this.measureDotB.visible = false;
+    this.measureDotA.raycast = () => {};
+    this.measureDotB.raycast = () => {};
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const lineMat = new THREE.LineBasicMaterial({ color: '#eab46d', depthTest: false });
+    this.measureLine = new THREE.Line(lineGeo, lineMat);
+    this.measureLine.renderOrder = 19;
+    this.measureLine.visible = false;
+    this.measureLine.raycast = () => {};
+
+    this.measureGroup.add(this.measureLine, this.measureDotA, this.measureDotB);
+    this.engine.scene.add(this.measureGroup);
+
     this.orbit = new OrbitControls(this.engine.camera, this.dom);
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = 0.08;
     this.orbit.maxPolarAngle = Math.PI * 0.498;
     this.orbit.minDistance = 0.8;
-    this.orbit.maxDistance = 18;
+    this.orbit.maxDistance = 24;
     this.orbit.target.set(0, 0.9, -0.35);
 
     this.applyCameraMode('walk', true);
@@ -107,8 +138,47 @@ export class DesktopControls {
       this.aimingTeleportPoint = null;
       this.aimingTeleportYaw = undefined;
     }
-    this.dom.style.cursor = tool === 'teleport' ? 'crosshair' : 'default';
+    if (tool !== 'measure') {
+      this.clearMeasure();
+    }
+    this.dom.style.cursor = tool === 'select' ? 'default' : 'crosshair';
     this.notify();
+  }
+
+  clearMeasure(): void {
+    this.measureState.start = null;
+    this.measureState.end = null;
+    this.measureState.distanceMeters = 0;
+    this.measureDotA.visible = false;
+    this.measureDotB.visible = false;
+    this.measureLine.visible = false;
+    this.notify();
+  }
+
+  private updateMeasureVisuals(): void {
+    const { start, end } = this.measureState;
+    if (!start) {
+      this.measureDotA.visible = false;
+      this.measureDotB.visible = false;
+      this.measureLine.visible = false;
+      return;
+    }
+    this.measureDotA.visible = true;
+    this.measureDotA.position.copy(start);
+    if (end) {
+      this.measureDotB.visible = true;
+      this.measureDotB.position.copy(end);
+      const pos = this.measureLine.geometry.getAttribute('position') as THREE.BufferAttribute;
+      pos.setXYZ(0, start.x, start.y, start.z);
+      pos.setXYZ(1, end.x, end.y, end.z);
+      pos.needsUpdate = true;
+      this.measureLine.visible = true;
+      this.measureState.distanceMeters = start.distanceTo(end);
+    } else {
+      this.measureDotB.visible = false;
+      this.measureLine.visible = false;
+      this.measureState.distanceMeters = 0;
+    }
   }
 
   setEyeHeight(heightM: number): void {
@@ -131,6 +201,7 @@ export class DesktopControls {
     const room = this.store.design.room;
     const hw = room.width / 2;
     const hd = room.depth / 2;
+    this.velocity.set(0, 0, 0);
 
     if (preset === 'top') {
       this.cameraMode = 'orbit';
@@ -147,16 +218,15 @@ export class DesktopControls {
     }
 
     if (preset === 'terrace') {
-      this.cameraMode = 'fly';
+      this.cameraMode = 'walk';
       this.orbit.enabled = false;
-      const from = new THREE.Vector3(hw + 2.5, 1.68, hd * 0.25);
+      const from = new THREE.Vector3(hw + 2.6, this.eyeHeight, hd * 0.25);
       const look = new THREE.Vector3(-0.6, 1.2, -0.3);
       this.glideToPose(from, look);
       this.notify();
       return;
     }
 
-    // Interior eye-level views
     this.cameraMode = 'walk';
     this.orbit.enabled = false;
     let from: THREE.Vector3;
@@ -167,9 +237,8 @@ export class DesktopControls {
       look = new THREE.Vector3(hw * 0.25, 1.15, -hd * 0.35);
     } else if (preset === 'window') {
       from = new THREE.Vector3(-hw * 0.35, this.eyeHeight, 0.35);
-      look = new THREE.Vector3(hw + 2.5, 1.35, -0.15);
+      look = new THREE.Vector3(hw + 3.5, 1.28, -0.2);
     } else {
-      // 'eye'
       from = new THREE.Vector3(-Math.min(1.6, room.width * 0.25), this.eyeHeight, Math.min(2.15, room.depth * 0.39));
       look = new THREE.Vector3(0.2, 1.12, -0.45);
     }
@@ -202,6 +271,7 @@ export class DesktopControls {
     const x = -Math.min(1.6, room.width * 0.25);
     const z = Math.min(2.15, room.depth * 0.39);
     this.camPos.set(x, this.eyeHeight, z);
+    this.velocity.set(0, 0, 0);
     this.glideTargetPos = null;
     this.glideTargetYaw = null;
     this.glideTargetPitch = null;
@@ -224,6 +294,7 @@ export class DesktopControls {
 
   private applyCameraMode(mode: CameraMode, initial: boolean): void {
     this.cameraMode = mode;
+    this.velocity.set(0, 0, 0);
     this.glideTargetPos = null;
     this.glideTargetYaw = null;
     this.glideTargetPitch = null;
@@ -235,7 +306,7 @@ export class DesktopControls {
       } else {
         const curPos = this.engine.camera.position.clone();
         if (mode === 'walk') {
-          const [cx, cz] = this.engine.clampInsideRoom(curPos.x, curPos.z, 0.42);
+          const [cx, cz] = this.engine.clampWalkable(curPos.x, curPos.z, 0.4);
           this.camPos.set(cx, this.eyeHeight, cz);
         } else {
           this.camPos.copy(curPos);
@@ -256,17 +327,19 @@ export class DesktopControls {
     }
   }
 
-  private syncFpsCamera(): void {
+  private syncFpsCamera(bobOffset = 0): void {
     this.engine.cameraRig.position.set(0, 0, 0);
     this.engine.cameraRig.rotation.set(0, 0, 0);
-    this.engine.camera.position.copy(this.camPos);
+    this.engine.camera.position.set(this.camPos.x, this.camPos.y + bobOffset, this.camPos.z);
     this.engine.camera.rotation.order = 'YXZ';
     this.engine.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 
-  /** Smoothly teleport the viewer to (x, z) and optionally turn to face `facingYaw`. */
+  /** Smoothly teleport the viewer to any indoor, terrace, or garden point (x, z). */
   teleportTo(x: number, z: number, facingYaw?: number): void {
-    const [cx, cz] = this.engine.clampInsideRoom(x, z, 0.35);
+    const [cx, cz] = this.engine.clampWalkable(x, z, 0.35);
+    this.velocity.set(0, 0, 0);
+
     if (this.cameraMode === 'orbit') {
       const curPos = this.engine.camera.position.clone();
       this.camPos.copy(curPos);
@@ -277,14 +350,20 @@ export class DesktopControls {
 
       this.cameraMode = 'walk';
       this.orbit.enabled = false;
-      this.glideTargetPos = new THREE.Vector3(cx, this.eyeHeight, cz);
-      if (facingYaw !== undefined) {
-        this.glideTargetYaw = facingYaw;
-        this.glideTargetPitch = -0.06;
+      const targetYaw =
+        facingYaw !== undefined
+          ? facingYaw
+          : Math.atan2(cx * 0.6, cz * 0.6);
+
+      if (this.engine.settings.data.reducedMotion) {
+        this.camPos.set(cx, this.eyeHeight, cz);
+        this.yaw = targetYaw;
+        this.pitch = -0.06;
+        this.syncFpsCamera();
       } else {
-        const toCenter = new THREE.Vector3(-cx * 0.6, 1.15 - this.eyeHeight, -cz * 0.6).normalize();
-        this.glideTargetYaw = Math.atan2(-toCenter.x, -toCenter.z);
-        this.glideTargetPitch = -0.08;
+        this.glideTargetPos = new THREE.Vector3(cx, this.eyeHeight, cz);
+        this.glideTargetYaw = targetYaw;
+        this.glideTargetPitch = -0.06;
       }
       this.notify();
       return;
@@ -313,7 +392,7 @@ export class DesktopControls {
     }
   }
 
-  getSpawnPoint(placement: 'floor' | 'wall' | 'ceiling' | 'surface'): {
+  getSpawnPoint(placement: 'floor' | 'wall' | 'ceiling' | 'surface', outdoor = false): {
     position: [number, number, number];
     rotationY: number;
   } {
@@ -325,6 +404,13 @@ export class DesktopControls {
     camDir.y = 0;
     if (camDir.lengthSq() < 0.001) camDir.set(0, 0, -1);
     camDir.normalize();
+
+    if (outdoor) {
+      // Place outdoor furniture cleanly on the cedar terrace if camera is indoors, or in front of camera if outside
+      const target = camPos.x > room.width / 2 ? camPos.clone().addScaledVector(camDir, 2.2) : new THREE.Vector3(room.width / 2 + 2.0, 0, 0);
+      const [cx, cz] = this.engine.clampWalkable(target.x, target.z, 0.5);
+      return { position: [cx, 0, cz], rotationY: Math.atan2(-camDir.x, -camDir.z) };
+    }
 
     const target = camPos.clone().addScaledVector(camDir, 2.0);
     const [cx, cz] = this.engine.clampInsideRoom(target.x, target.z, 0.55);
@@ -353,6 +439,17 @@ export class DesktopControls {
   private raycastFloor(): THREE.Vector3 | null {
     this.raycaster.setFromCamera(this.ndc, this.engine.camera);
     const hits = this.raycaster.intersectObjects(this.engine.getTeleportTargets(), true);
+    return hits.length > 0 ? hits[0].point.clone() : null;
+  }
+
+  private raycastAnySurface(): THREE.Vector3 | null {
+    this.raycaster.setFromCamera(this.ndc, this.engine.camera);
+    const targets: THREE.Object3D[] = [
+      ...this.engine.products.getPickables(),
+      ...this.engine.room.wallMeshes,
+      ...this.engine.getTeleportTargets(),
+    ];
+    const hits = this.raycaster.intersectObjects(targets, true);
     return hits.length > 0 ? hits[0].point.clone() : null;
   }
 
@@ -389,9 +486,22 @@ export class DesktopControls {
     window.addEventListener('pointerup', this.onPointerUp);
     this.dom.addEventListener('dblclick', this.onDoubleClick);
     this.dom.addEventListener('wheel', this.onWheel, { passive: true });
+    this.dom.addEventListener('contextmenu', (e) => {
+      if (this.cameraMode !== 'orbit') e.preventDefault();
+    });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    // Bug fix: clear pressed keys if browser tab loses focus so movement never gets stuck
+    window.addEventListener('blur', this.onWindowBlur);
   }
+
+  private onWindowBlur = (): void => {
+    this.keys.clear();
+    this.pointerDown = false;
+    this.looking = false;
+    this.draggingItemUid = null;
+    this.aimingTeleportPoint = null;
+  };
 
   private onPointerDown = (e: PointerEvent): void => {
     if (this.engine.renderer.xr.isPresenting) return;
@@ -408,7 +518,23 @@ export class DesktopControls {
 
     this.updateNDC(e);
 
-    // Teleport mode or Shift+click: lock landing spot so user can optionally drag to aim landing direction!
+    // Measure tool click
+    if (e.button === 0 && this.tool === 'measure') {
+      const pt = this.raycastAnySurface();
+      if (pt) {
+        if (!this.measureState.start || this.measureState.end) {
+          this.measureState.start = pt;
+          this.measureState.end = null;
+        } else {
+          this.measureState.end = pt;
+        }
+        this.updateMeasureVisuals();
+        this.notify();
+      }
+      return;
+    }
+
+    // Teleport mode or Shift+click: lock landing spot so user can optionally drag to aim landing direction
     if (e.button === 0 && (this.tool === 'teleport' || e.shiftKey)) {
       const pt = this.raycastFloor();
       if (pt) {
@@ -465,7 +591,6 @@ export class DesktopControls {
       const dy = e.clientY - this.pointerStartY;
       if (Math.hypot(dx, dy) > 4) this.pointerMoved = true;
 
-      // Dragging during teleport aims the landing facing chevron!
       if (this.aimingTeleportPoint) {
         const aimPt = this.raycastFloorPlane(this.aimingTeleportPoint.y);
         if (aimPt) {
@@ -505,6 +630,25 @@ export class DesktopControls {
     }
 
     if (!this.pointerDown && e.target === this.dom) {
+      if (this.tool === 'measure') {
+        if (this.measureState.start && !this.measureState.end) {
+          const pt = this.raycastAnySurface();
+          if (pt) {
+            this.measureDotB.visible = true;
+            this.measureDotB.position.copy(pt);
+            const pos = this.measureLine.geometry.getAttribute('position') as THREE.BufferAttribute;
+            pos.setXYZ(0, this.measureState.start.x, this.measureState.start.y, this.measureState.start.z);
+            pos.setXYZ(1, pt.x, pt.y, pt.z);
+            pos.needsUpdate = true;
+            this.measureLine.visible = true;
+            this.measureState.distanceMeters = this.measureState.start.distanceTo(pt);
+            this.notify();
+          }
+        }
+        this.dom.style.cursor = 'crosshair';
+        return;
+      }
+
       if (this.tool === 'teleport' || e.shiftKey) {
         const pt = this.raycastFloor();
         if (pt) {
@@ -550,6 +694,7 @@ export class DesktopControls {
 
     if (prod.placement === 'ceiling') {
       if (this.raycaster.ray.intersectPlane(this.dragPlane, this.hitPoint)) {
+        if (this.hitPoint.distanceTo(this.engine.camera.position) > 28) return;
         const [cx, cz] = this.engine.clampInsideRoom(
           this.snapCoord(this.hitPoint.x + this.dragOffset.x),
           this.snapCoord(this.hitPoint.z + this.dragOffset.z),
@@ -561,11 +706,14 @@ export class DesktopControls {
     }
 
     if (this.raycaster.ray.intersectPlane(this.dragPlane, this.hitPoint)) {
-      const [cx, cz] = this.engine.clampInsideRoom(
-        this.snapCoord(this.hitPoint.x + this.dragOffset.x),
-        this.snapCoord(this.hitPoint.z + this.dragOffset.z),
-        0.22,
-      );
+      // Prevent crazy jumps if user looks almost parallel to the floor plane
+      if (this.hitPoint.distanceTo(this.engine.camera.position) > 28) return;
+      const rawX = this.snapCoord(this.hitPoint.x + this.dragOffset.x);
+      const rawZ = this.snapCoord(this.hitPoint.z + this.dragOffset.z);
+      const [cx, cz] =
+        prod.category === 'Outdoor'
+          ? this.engine.clampWalkable(rawX, rawZ, 0.25)
+          : this.engine.clampWalkable(rawX, rawZ, 0.22);
       const y = prod.placement === 'surface' ? this.engine.products.findSupportHeight(cx, cz, uid) : 0;
       this.store.updateItem(uid, { position: [cx, y, cz] }, false);
     }
@@ -585,7 +733,7 @@ export class DesktopControls {
     this.aimingTeleportPoint = null;
     this.aimingTeleportYaw = undefined;
     this.orbit.enabled = this.cameraMode === 'orbit';
-    this.dom.style.cursor = this.tool === 'teleport' ? 'crosshair' : 'default';
+    this.dom.style.cursor = this.tool === 'select' ? 'default' : 'crosshair';
 
     if (this.engine.renderer.xr.isPresenting) return;
 
@@ -611,7 +759,7 @@ export class DesktopControls {
   };
 
   private onDoubleClick = (e: MouseEvent): void => {
-    if (this.engine.renderer.xr.isPresenting) return;
+    if (this.engine.renderer.xr.isPresenting || this.tool === 'measure') return;
     this.updateNDC(e);
     const pt = this.raycastFloor();
     if (pt) this.teleportTo(pt.x, pt.z);
@@ -619,16 +767,16 @@ export class DesktopControls {
 
   private onWheel = (e: WheelEvent): void => {
     if (this.engine.renderer.xr.isPresenting || this.cameraMode === 'orbit') return;
-    const step = -Math.sign(e.deltaY) * 0.4;
+    const step = -Math.sign(e.deltaY) * 0.42;
     this.glideTargetPos = null;
     if (this.cameraMode === 'fly') {
       const dir = new THREE.Vector3();
       this.engine.camera.getWorldDirection(dir);
       this.camPos.addScaledVector(dir, step);
-      this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.2, 16);
+      this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.2, 20);
     } else {
       const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-      const [cx, cz] = this.engine.clampInsideRoom(this.camPos.x + forward.x * step, this.camPos.z + forward.z * step, 0.35);
+      const [cx, cz] = this.engine.clampWalkable(this.camPos.x + forward.x * step, this.camPos.z + forward.z * step, 0.35);
       this.camPos.set(cx, this.eyeHeight, cz);
     }
     this.syncFpsCamera();
@@ -664,6 +812,10 @@ export class DesktopControls {
     }
 
     if (code === 'Escape') {
+      if (this.tool === 'measure') {
+        this.setTool('select');
+        return;
+      }
       this.store.setSelection(null);
       this.setTool('select');
       return;
@@ -736,7 +888,7 @@ export class DesktopControls {
 
     // Smooth teleport / camera preset glide
     if (this.glideTargetPos) {
-      const alpha = 1 - Math.exp(-dt * 9.5);
+      const alpha = 1 - Math.exp(-dt * 10);
       this.camPos.lerp(this.glideTargetPos, alpha);
       if (this.glideTargetYaw !== null) {
         this.yaw = this.lerpAngle(this.yaw, this.glideTargetYaw, alpha);
@@ -757,7 +909,7 @@ export class DesktopControls {
       this.syncFpsCamera();
     }
 
-    // WASD / Arrow movement + vertical flight / crouch
+    // Compute desired velocity with smooth acceleration/deceleration & Shift sprint
     const forward =
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
       (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
@@ -767,46 +919,68 @@ export class DesktopControls {
     const vertical =
       (this.keys.has('Space') || (this.cameraMode === 'fly' && this.keys.has('KeyE')) ? 1 : 0) -
       (this.keys.has('KeyC') || (this.cameraMode === 'fly' && this.keys.has('KeyQ')) ? 1 : 0);
+    const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.65 : 1.0;
+
+    const targetVel = new THREE.Vector3();
+    const speedMul = this.engine.settings.data.walkSpeed * sprint;
 
     if (forward !== 0 || strafe !== 0 || vertical !== 0) {
       this.glideTargetPos = null;
       this.glideTargetYaw = null;
       this.glideTargetPitch = null;
 
-      const speedMul = this.engine.settings.data.walkSpeed;
       if (this.cameraMode === 'fly') {
-        const speed = 3.4 * speedMul;
         const lookDir = new THREE.Vector3();
         this.engine.camera.getWorldDirection(lookDir);
         const rightVec = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        const move = new THREE.Vector3();
-        move.addScaledVector(lookDir, forward);
-        move.addScaledVector(rightVec, strafe);
-        move.y += vertical;
-        if (move.lengthSq() > 0.0001) {
-          move.normalize().multiplyScalar(speed * dt);
-          this.camPos.add(move);
-          this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.2, 16);
-          this.syncFpsCamera();
+        targetVel.addScaledVector(lookDir, forward).addScaledVector(rightVec, strafe);
+        targetVel.y += vertical;
+        if (targetVel.lengthSq() > 0.0001) {
+          targetVel.normalize().multiplyScalar(3.6 * speedMul);
         }
       } else {
-        const speed = 2.7 * speedMul;
         const fwdX = -Math.sin(this.yaw);
         const fwdZ = -Math.cos(this.yaw);
         const rightX = Math.cos(this.yaw);
         const rightZ = -Math.sin(this.yaw);
-        let vx = fwdX * forward + rightX * strafe;
-        let vz = fwdZ * forward + rightZ * strafe;
-        const len = Math.hypot(vx, vz) || 1;
-        vx = (vx / len) * speed * dt;
-        vz = (vz / len) * speed * dt;
-        if (vertical !== 0) {
-          this.eyeHeight = THREE.MathUtils.clamp(this.eyeHeight + vertical * 1.1 * dt, 0.75, 2.5);
+        targetVel.set(fwdX * forward + rightX * strafe, 0, fwdZ * forward + rightZ * strafe);
+        if (targetVel.lengthSq() > 0.0001) {
+          targetVel.normalize().multiplyScalar(2.8 * speedMul);
         }
-        const [cx, cz] = this.engine.clampInsideRoom(this.camPos.x + vx, this.camPos.z + vz, 0.35);
-        this.camPos.set(cx, this.eyeHeight, cz);
-        this.syncFpsCamera();
+        if (vertical !== 0) {
+          this.eyeHeight = THREE.MathUtils.clamp(this.eyeHeight + vertical * 1.15 * dt, 0.75, 2.5);
+          this.camPos.y = this.eyeHeight;
+        }
       }
+    }
+
+    // Exponential velocity smoothing (silky start & stop!)
+    const accel = targetVel.lengthSq() > 0.001 ? 12 : 14;
+    const damp = 1 - Math.exp(-dt * accel);
+    this.velocity.lerp(targetVel, damp);
+
+    const speedNow = this.velocity.length();
+    if (speedNow > 0.015) {
+      if (this.cameraMode === 'fly') {
+        this.camPos.addScaledVector(this.velocity, dt);
+        this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.2, 22);
+        this.syncFpsCamera(0);
+      } else {
+        const [cx, cz] = this.engine.clampWalkable(
+          this.camPos.x + this.velocity.x * dt,
+          this.camPos.z + this.velocity.z * dt,
+          0.35,
+        );
+        this.camPos.set(cx, this.eyeHeight, cz);
+        let bob = 0;
+        if (!this.engine.settings.data.reducedMotion) {
+          this.walkBobPhase += dt * (4.2 + speedNow * 1.5);
+          bob = Math.sin(this.walkBobPhase) * Math.min(0.018, speedNow * 0.006);
+        }
+        this.syncFpsCamera(bob);
+      }
+    } else if (vertical !== 0 && this.cameraMode === 'walk') {
+      this.syncFpsCamera(0);
     }
 
     if (this.teleportVisual.reticle.visible) {

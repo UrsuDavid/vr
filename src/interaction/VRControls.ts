@@ -247,9 +247,8 @@ export class VRControls {
   }
 
   private executeTeleport(dest: THREE.Vector3): void {
-    const [tx, tz] = this.engine.clampInsideRoom(dest.x, dest.z, 0.35);
+    const [tx, tz] = this.engine.clampWalkable(dest.x, dest.z, 0.35);
     this.engine.teleportWithBlink(() => {
-      // Account for physical head offset inside the room-scale boundary
       const xrCam = this.engine.renderer.xr.getCamera();
       const headWorld = new THREE.Vector3();
       xrCam.getWorldPosition(headWorld);
@@ -313,7 +312,7 @@ export class VRControls {
 
         const head = new THREE.Vector3();
         xrCam.getWorldPosition(head);
-        const [clampedX, clampedZ] = this.engine.clampInsideRoom(head.x + moveX, head.z + moveZ, 0.35);
+        const [clampedX, clampedZ] = this.engine.clampWalkable(head.x + moveX, head.z + moveZ, 0.35);
         this.engine.cameraRig.position.x += clampedX - head.x;
         this.engine.cameraRig.position.z += clampedZ - head.z;
       }

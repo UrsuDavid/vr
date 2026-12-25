@@ -5,14 +5,18 @@ import type { GraphicsQuality, RoomConfig } from '../types';
 import { glowMaterials } from '../products/builders';
 
 /**
- * Upgraded photorealistic environment & lighting engine:
- *  - Physical Sky with gently drifting volumetric clouds
- *  - Dynamic sky/interior-synced PMREM image-based lighting (reflections match Dawn / Noon / Sunset / Night)
- *  - High-resolution PCF directional sunlight streaming through the East panoramic window
- *  - Physically accurate Window Portal RectAreaLight casting realistic rectangular sky reflections across floors & furniture
- *  - Soft volumetric sunbeam light shafts aligned with the sun direction
- *  - Architectural timber terrace, overhead pergola, concrete planters, layered garden trees & rolling hills outside
- *  - Real-time fireplace flame shimmer & cloud drift animation
+ * Ultra-realistic, heavily optimized environment & terrain engine:
+ *  - Physical Sky with gently drifting volumetric clouds & atmospheric distance haze
+ *  - Dynamic sky-synced PMREM reflection probe
+ *  - High-resolution on-demand PCF sunlight shadows + Window Portal RectAreaLight
+ *  - Soft volumetric sunbeam light shafts
+ *  - Rich architectural exterior world (using InstancedMesh for near-zero draw calls):
+ *      * Sculpted undulating terrain with vertex-colored meadow, slopes & distant mountain ridge
+ *      * Architectural cedar terrace deck with pergola, warm LED edge lighting & concrete planters
+ *      * Reflective garden infinity pool with animated gentle water shimmer
+ *      * Stepping-stone garden walkway with evening bollard path lights
+ *      * Instanced forest of cypresses, broadleaf trees, shrubs & architectural boulders
+ *      * Walkable & teleportable terrace + garden lawn surfaces
  */
 
 let rectAreaInitialised = false;
@@ -64,18 +68,26 @@ function createSunbeamMaterial(): THREE.ShaderMaterial {
       varying vec3 vNormalView;
       varying vec3 vViewDir;
       void main() {
-        // Soft taper along shaft length (vUv.y = 1 near window -> 0 into room)
         float along = smoothstep(0.0, 0.72, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
-        // Soft edge fade across beam width
         float across = sin(vUv.x * 3.14159265);
         across = pow(max(across, 0.0), 1.6);
-        // Gentle grazing-angle attenuation so beams never look like flat cards edge-on
         float facing = pow(abs(dot(vNormalView, vViewDir)), 0.45);
         float alpha = along * across * facing * uOpacity;
         gl_FragColor = vec4(uColor, alpha);
       }
     `,
   });
+}
+
+/** Deterministic terrain height function: flat around house/terrace/garden, rising into rolling hills in the distance. */
+function terrainHeight(x: number, z: number, flatRadius: number): number {
+  const dist = Math.hypot(x - 4, z);
+  const blend = THREE.MathUtils.smoothstep(dist, flatRadius, flatRadius + 24);
+  if (blend <= 0.0001) return -0.14;
+  const h1 = Math.sin(x * 0.045 + 0.6) * Math.cos(z * 0.04 - 0.3) * 4.2;
+  const h2 = Math.sin(x * 0.11 - z * 0.08) * 1.45;
+  const ridge = THREE.MathUtils.smoothstep(dist, 42, 96) * (6.5 + Math.sin(Math.atan2(z, x) * 5.0) * 3.2);
+  return -0.14 + blend * Math.max(0, h1 + h2 + 2.6 + ridge);
 }
 
 export class StudioEnvironment {
@@ -87,6 +99,8 @@ export class StudioEnvironment {
   readonly fillLights: THREE.PointLight[] = [];
   readonly exterior = new THREE.Group();
   readonly sunbeams = new THREE.Group();
+  /** Exterior walkable/teleportable meshes (terrace deck + flat garden lawn). */
+  readonly walkableExterior: THREE.Object3D[] = [];
 
   sunbeamsEnabled = true;
   brightnessMultiplier = 1.0;
@@ -97,6 +111,7 @@ export class StudioEnvironment {
   private readonly sunDir = new THREE.Vector3();
   private readonly beamMat: THREE.ShaderMaterial;
   private readonly deckGlowMat: THREE.MeshStandardMaterial;
+  private readonly waterMat: THREE.MeshPhysicalMaterial;
   private lastRoomKey = '';
   private lastEnvBucket = '';
   private lastDaylight = 1;
@@ -112,7 +127,6 @@ export class StudioEnvironment {
     this.root.name = 'StudioEnvironment';
     this.scene.add(this.root);
 
-    // Physical sky dome with drifting clouds
     this.sky = new Sky();
     this.sky.scale.setScalar(4500);
     const u = this.sky.material.uniforms;
@@ -124,34 +138,29 @@ export class StudioEnvironment {
     if (u.cloudScale) u.cloudScale.value = 0.00024;
     this.root.add(this.sky);
 
-    // Atmospheric distance fog so distant exterior hills blend naturally into the horizon
-    this.scene.fog = new THREE.FogExp2('#d8e2ec', 0.0075);
+    this.scene.fog = new THREE.FogExp2('#d8e2ec', 0.0068);
 
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     this.pmrem.compileEquirectangularShader();
 
-    // High-res directional sunlight casting soft window-mullion shadows across the room
     this.sun = new THREE.DirectionalLight('#fff5e6', 3.6);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.camera.near = 1;
-    this.sun.shadow.camera.far = 36;
+    this.sun.shadow.camera.far = 42;
     this.sun.shadow.bias = -0.0003;
     this.sun.shadow.normalBias = 0.022;
-    this.sun.shadow.radius = 2.6;
+    this.sun.shadow.radius = 2.0;
     this.root.add(this.sun);
     this.root.add(this.sun.target);
 
-    // Physically accurate Window Portal RectAreaLight for soft daylight falloff + specular reflections on floor/furniture
     this.windowAreaLight = new THREE.RectAreaLight('#dceaff', 2.4, 3.2, 2.2);
     this.windowAreaLight.lookAt(0, 1.2, 0);
     this.root.add(this.windowAreaLight);
 
-    // Sky-to-floor ambient bounce
     this.hemi = new THREE.HemisphereLight('#d6e6ff', '#8f7d6a', 0.6);
     this.root.add(this.hemi);
 
-    // Two warm interior ceiling bounce lights
     for (let i = 0; i < 2; i++) {
       const p = new THREE.PointLight('#ffe0b5', 0, 15, 1.65);
       p.castShadow = false;
@@ -159,7 +168,6 @@ export class StudioEnvironment {
       this.root.add(p);
     }
 
-    // Subtle exterior terrace step LED glow
     this.deckGlowMat = new THREE.MeshStandardMaterial({
       color: '#ffdfad',
       emissive: '#ffbd69',
@@ -167,14 +175,22 @@ export class StudioEnvironment {
       roughness: 0.3,
     });
 
-    // Volumetric sunbeam light shafts
+    this.waterMat = new THREE.MeshPhysicalMaterial({
+      color: '#2c6d7d',
+      roughness: 0.06,
+      metalness: 0.12,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.35,
+      transparent: true,
+      opacity: 0.88,
+    });
+
     this.beamMat = createSunbeamMaterial();
     this.root.add(this.sunbeams);
-
     this.root.add(this.exterior);
   }
 
-  /** Adjust shadow resolution & area-light cost by quality preset. */
   setQuality(quality: GraphicsQuality): void {
     const mapSize = quality === 'ultra' ? 2048 : quality === 'high' ? 1536 : 1024;
     if (this.sun.shadow.mapSize.x !== mapSize) {
@@ -186,7 +202,6 @@ export class StudioEnvironment {
     this.windowAreaLight.visible = quality !== 'performance';
   }
 
-  /** Bake a dynamic architectural PMREM reflection probe tuned to the current daylight & lamp mood. */
   private rebuildEnvironmentMap(daylight: number, golden: number, lightsOn: boolean, lampColor: THREE.Color): void {
     const bucket = `${Math.round(daylight * 5)}|${Math.round(golden * 4)}|${lightsOn ? 1 : 0}|${lampColor.getHexString()}`;
     if (bucket === this.lastEnvBucket) return;
@@ -198,15 +213,15 @@ export class StudioEnvironment {
       .lerp(new THREE.Color('#f4a668'), golden * daylight * 0.55);
     envScene.background = bgCol;
 
-    // Soft interior architectural shell so indoor metals & floors reflect warm walls + bright sky window
     const wallCol = new THREE.Color('#272320')
       .lerp(new THREE.Color('#d8d0c4'), daylight * 0.85)
       .lerp(lampColor, lightsOn ? 0.35 : 0);
     const floorCol = new THREE.Color('#1d1814').lerp(new THREE.Color('#8e765c'), daylight * 0.7 + (lightsOn ? 0.25 : 0));
 
-    const boxGeo = new THREE.BoxGeometry(10, 6, 10);
-    const wallMat = new THREE.MeshBasicMaterial({ color: wallCol, side: THREE.BackSide });
-    const shell = new THREE.Mesh(boxGeo, wallMat);
+    const shell = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 6, 10),
+      new THREE.MeshBasicMaterial({ color: wallCol, side: THREE.BackSide }),
+    );
     envScene.add(shell);
 
     const floorMesh = new THREE.Mesh(
@@ -217,23 +232,20 @@ export class StudioEnvironment {
     floorMesh.position.y = -2.98;
     envScene.add(floorMesh);
 
-    // Bright East window emitter panel in the reflection probe
     const winCol = new THREE.Color('#1a2640')
       .lerp(new THREE.Color('#ffffff'), daylight)
       .lerp(new THREE.Color('#ffbd78'), golden * daylight * 0.65);
     const winIntensity = 0.4 + daylight * 4.8;
-    const winMat = new THREE.MeshBasicMaterial({
-      color: winCol.clone().multiplyScalar(winIntensity),
-    });
-    const winPanel = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 4.0), winMat);
+    const winPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.5, 4.0),
+      new THREE.MeshBasicMaterial({ color: winCol.clone().multiplyScalar(winIntensity) }),
+    );
     winPanel.rotation.y = -Math.PI / 2;
     winPanel.position.set(4.95, 0.2, 0);
     envScene.add(winPanel);
 
-    // Ceiling warm softboxes when interior lamps are on
     if (lightsOn) {
-      const bulbCol = lampColor.clone().multiplyScalar(3.8);
-      const bulbMat = new THREE.MeshBasicMaterial({ color: bulbCol });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: lampColor.clone().multiplyScalar(3.8) });
       for (const [bx, bz] of [
         [-2.2, -1.6],
         [2.2, -1.6],
@@ -261,7 +273,7 @@ export class StudioEnvironment {
     });
   }
 
-  /** Build/rebuild exterior timber terrace, pergola, planters, layered garden trees & rolling horizon hills. */
+  /** Build/rebuild sculpted terrain, terrace, reflective infinity pool, stepping stones & instanced forest. */
   private rebuildExterior(room: RoomConfig): void {
     const key = `${room.width.toFixed(2)}|${room.depth.toFixed(2)}|${room.height.toFixed(2)}`;
     if (key === this.lastRoomKey) return;
@@ -275,56 +287,85 @@ export class StudioEnvironment {
         if (m.isMesh) m.geometry.dispose();
       });
     }
+    this.walkableExterior.length = 0;
 
     const hw = room.width / 2;
     const hd = room.depth / 2;
     const H = room.height;
+    const flatRadius = Math.max(room.width, room.depth) * 0.9 + 10;
 
-    // 1. Lush ground meadow + rolling distant hills
-    const groundMat = new THREE.MeshStandardMaterial({ color: '#4d6140', roughness: 0.94 });
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(140, 48), groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.15;
-    ground.receiveShadow = true;
-    this.exterior.add(ground);
+    // 1. Sculpted undulating terrain mesh with smooth vertex coloring (meadow -> sunlit slope -> misty highland)
+    const terrainSize = 240;
+    const segs = 76;
+    const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, segs, segs);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const pos = terrainGeo.getAttribute('position');
+    const colors = new Float32Array(pos.count * 3);
+    const colLow = new THREE.Color('#4d6440');
+    const colMid = new THREE.Color('#5d7549');
+    const colHigh = new THREE.Color('#6a7b61');
+    const colRock = new THREE.Color('#787b75');
+    const tmp = new THREE.Color();
 
-    const hillMat = new THREE.MeshStandardMaterial({ color: '#586c52', roughness: 0.95 });
-    const hills: Array<[number, number, number, number, number]> = [
-      [hw + 42, -18, 28, 8.5, 22],
-      [hw + 52, 16, 34, 11.0, 26],
-      [hw + 38, 38, 24, 7.0, 20],
-      [-hw - 36, -32, 30, 9.0, 24],
-    ];
-    for (const [hx, hz, rx, ry, rz] of hills) {
-      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), hillMat);
-      hill.scale.set(rx, ry, rz);
-      hill.position.set(hx, -2.2, hz);
-      this.exterior.add(hill);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const y = terrainHeight(x, z, flatRadius);
+      pos.setY(i, y);
+
+      const grassVar = 0.5 + 0.5 * Math.sin(x * 0.19) * Math.cos(z * 0.17);
+      tmp.copy(colLow).lerp(colMid, grassVar);
+      if (y > 2.2) tmp.lerp(colHigh, THREE.MathUtils.clamp((y - 2.2) / 6.0, 0, 1));
+      if (y > 7.5) tmp.lerp(colRock, THREE.MathUtils.clamp((y - 7.5) / 6.0, 0, 0.7));
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
     }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
 
-    // 2. Architectural planked cedar terrace deck outside the East (+X) window
-    const deckW = 3.6;
-    const deckD = room.depth + 2.8;
-    const plankMat = new THREE.MeshStandardMaterial({ color: '#866649', roughness: 0.68, metalness: 0.02 });
-    const subDeck = new THREE.Mesh(new THREE.BoxGeometry(deckW, 0.1, deckD), new THREE.MeshStandardMaterial({ color: '#382c22', roughness: 0.9 }));
+    const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+    const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+    terrain.receiveShadow = true;
+    this.exterior.add(terrain);
+    this.walkableExterior.push(terrain);
+
+    // 2. Architectural cedar terrace deck outside the East (+X) window
+    const deckW = 3.8;
+    const deckD = room.depth + 3.0;
+    const plankMat = new THREE.MeshStandardMaterial({ color: '#866649', roughness: 0.66, metalness: 0.02 });
+    const subDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(deckW, 0.12, deckD),
+      new THREE.MeshStandardMaterial({ color: '#382c22', roughness: 0.9 }),
+    );
     subDeck.position.set(hw + deckW / 2 + 0.14, -0.09, 0);
+    subDeck.receiveShadow = true;
     this.exterior.add(subDeck);
+    this.walkableExterior.push(subDeck);
 
+    // Merged deck planks (single InstancedMesh draw call!)
     const plankCount = 16;
     const plankW = (deckW - 0.08) / plankCount;
+    const plankInst = new THREE.InstancedMesh(new THREE.BoxGeometry(plankW - 0.014, 0.032, deckD), plankMat, plankCount);
+    plankInst.receiveShadow = true;
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < plankCount; i++) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(plankW - 0.014, 0.032, deckD), plankMat);
-      p.position.set(hw + 0.18 + plankW * (i + 0.5), -0.024, 0);
-      p.receiveShadow = true;
-      this.exterior.add(p);
+      dummy.position.set(hw + 0.18 + plankW * (i + 0.5), -0.018, 0);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      plankInst.setMatrixAt(i, dummy.matrix);
     }
+    plankInst.instanceMatrix.needsUpdate = true;
+    this.exterior.add(plankInst);
+    this.walkableExterior.push(plankInst);
 
-    // Warm recessed evening LED strip along outer deck edge
-    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.015, deckD - 0.2), this.deckGlowMat);
-    ledStrip.position.set(hw + deckW + 0.12, -0.012, 0);
+    // Warm evening terrace perimeter LED strip
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.016, deckD - 0.2), this.deckGlowMat);
+    ledStrip.position.set(hw + deckW + 0.12, -0.01, 0);
     this.exterior.add(ledStrip);
 
-    // 3. Minimalist charcoal pergola overhang casting crisp slatted shadows onto the deck
+    // 3. Minimalist charcoal pergola overhang + open walkway gap to the garden
     const metalMat = new THREE.MeshStandardMaterial({ color: '#242629', metalness: 0.72, roughness: 0.32 });
     const pergX = hw + deckW + 0.06;
     for (const pz of [-deckD / 2 + 0.18, deckD / 2 - 0.18]) {
@@ -339,25 +380,22 @@ export class StudioEnvironment {
     this.exterior.add(mainBeam);
 
     const louvers = Math.max(8, Math.round(deckD / 0.45));
+    const slatInst = new THREE.InstancedMesh(new THREE.BoxGeometry(deckW + 0.1, 0.065, 0.035), metalMat, louvers + 1);
+    slatInst.castShadow = true;
     for (let i = 0; i <= louvers; i++) {
       const lz = -deckD / 2 + 0.15 + ((deckD - 0.3) * i) / louvers;
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(deckW + 0.1, 0.065, 0.035), metalMat);
-      slat.position.set(hw + deckW / 2 + 0.12, H + 0.01, lz);
-      slat.castShadow = true;
-      this.exterior.add(slat);
+      dummy.position.set(hw + deckW / 2 + 0.12, H + 0.01, lz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      slatInst.setMatrixAt(i, dummy.matrix);
     }
+    slatInst.instanceMatrix.needsUpdate = true;
+    this.exterior.add(slatInst);
 
-    // Glass balustrade along terrace perimeter
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.036, deckD), metalMat);
-    topRail.position.set(pergX, 1.0, 0);
-    this.exterior.add(topRail);
-    const posts = Math.max(3, Math.round(deckD / 1.7));
-    for (let i = 0; i <= posts; i++) {
-      const z = -deckD / 2 + (deckD * i) / posts;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.036, 1.0, 0.036), metalMat);
-      post.position.set(pergX, 0.5, z);
-      this.exterior.add(post);
-    }
+    // Glass balustrade on north & south wings of terrace, leaving a 2.2m open stair opening in the center to walk into the garden!
+    const gapHalf = 1.1;
+    const wingLen = Math.max(0.4, deckD / 2 - gapHalf);
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: '#dce9ef',
       roughness: 0.04,
@@ -366,105 +404,211 @@ export class StudioEnvironment {
       opacity: 0.22,
       depthWrite: false,
     });
-    const balustrade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.92, deckD - 0.08), glassMat);
-    balustrade.position.set(pergX, 0.5, 0);
-    this.exterior.add(balustrade);
+    for (const sign of [-1, 1]) {
+      const wz = sign * (gapHalf + wingLen / 2);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.036, wingLen), metalMat);
+      rail.position.set(pergX, 1.0, wz);
+      this.exterior.add(rail);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.92, wingLen - 0.06), glassMat);
+      pane.position.set(pergX, 0.5, wz);
+      this.exterior.add(pane);
+      for (const pz of [sign * gapHalf, sign * (deckD / 2 - 0.06)]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.038, 1.0, 0.038), metalMat);
+        post.position.set(pergX, 0.5, pz);
+        this.exterior.add(post);
+      }
+    }
 
-    // 4. Concrete terrace planter boxes with ornamental grasses
+    // 4. Reflective Garden Infinity Pool on the north-east lawn
+    const stoneMat = new THREE.MeshStandardMaterial({ color: '#c4beb3', roughness: 0.78 });
+    const poolX = hw + deckW + 3.9;
+    const poolZ = -hd * 0.45 - 1.2;
+    const poolW = 4.2;
+    const poolD = 5.4;
+    const coping = new THREE.Mesh(new THREE.BoxGeometry(poolW + 0.5, 0.14, poolD + 0.5), stoneMat);
+    coping.position.set(poolX, -0.09, poolZ);
+    coping.receiveShadow = true;
+    this.exterior.add(coping);
+
+    const basin = new THREE.Mesh(
+      new THREE.BoxGeometry(poolW, 0.06, poolD),
+      new THREE.MeshStandardMaterial({ color: '#1b414c', roughness: 0.6 }),
+    );
+    basin.position.set(poolX, -0.04, poolZ);
+    this.exterior.add(basin);
+
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(poolW - 0.04, poolD - 0.04), this.waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(poolX, -0.005, poolZ);
+    this.exterior.add(water);
+
+    // 5. Stepping stone garden pathway & warm evening bollard lights leading from the terrace into the garden
+    const stonesCount = 8;
+    const stoneInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.04, 1.15), stoneMat, stonesCount);
+    stoneInst.receiveShadow = true;
+    for (let i = 0; i < stonesCount; i++) {
+      const sx = hw + deckW + 0.75 + i * 0.98;
+      const sz = Math.sin(i * 0.45) * 0.45 + 0.35;
+      dummy.position.set(sx, -0.125, sz);
+      dummy.rotation.set(0, Math.cos(i * 0.45) * 0.12, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      stoneInst.setMatrixAt(i, dummy.matrix);
+    }
+    stoneInst.instanceMatrix.needsUpdate = true;
+    this.exterior.add(stoneInst);
+    this.walkableExterior.push(stoneInst);
+
+    // Low architectural pathway bollard lights (glow at Golden Hour / Night)
+    const bollardCount = 4;
+    for (let i = 0; i < bollardCount; i++) {
+      const bx = hw + deckW + 1.4 + i * 2.0;
+      const bz = i % 2 === 0 ? 1.25 : -0.35;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.46, 12), metalMat);
+      post.position.set(bx, 0.09, bz);
+      this.exterior.add(post);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 12), this.deckGlowMat);
+      lens.position.set(bx, 0.27, bz);
+      this.exterior.add(lens);
+    }
+
+    // 6. Concrete terrace planter boxes
     const concreteMat = new THREE.MeshStandardMaterial({ color: '#b4afa6', roughness: 0.85 });
-    const grassMat = new THREE.MeshStandardMaterial({ color: '#5b7646', roughness: 0.78 });
+    const grassMat = new THREE.MeshStandardMaterial({ color: '#567243', roughness: 0.78 });
     for (const pz of [-deckD / 2 + 0.65, deckD / 2 - 0.65]) {
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 1.15), concreteMat);
       box.position.set(hw + deckW - 0.35, 0.22, pz);
       box.castShadow = true;
       box.receiveShadow = true;
       this.exterior.add(box);
-      for (let g = 0; g < 14; g++) {
-        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.52 + (g % 3) * 0.14, 6), grassMat);
-        tuft.position.set(hw + deckW - 0.35 + ((g % 3) - 1) * 0.12, 0.62, pz - 0.42 + (g / 13) * 0.84);
+      for (let g = 0; g < 10; g++) {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.5 + (g % 3) * 0.14, 6), grassMat);
+        tuft.position.set(hw + deckW - 0.35 + ((g % 3) - 1) * 0.12, 0.62, pz - 0.42 + (g / 9) * 0.84);
         tuft.rotation.set(((g % 5) - 2) * 0.08, g * 0.7, ((g % 3) - 1) * 0.1);
         this.exterior.add(tuft);
       }
     }
 
-    // 5. Architectural garden trees with forked trunks & varied multi-layered foliage
-    const trunkMat = new THREE.MeshStandardMaterial({ color: '#584435', roughness: 0.92 });
-    const foliageMats = [
-      new THREE.MeshStandardMaterial({ color: '#47653b', roughness: 0.8 }),
-      new THREE.MeshStandardMaterial({ color: '#5e7a48', roughness: 0.82 }),
-      new THREE.MeshStandardMaterial({ color: '#6b8255', roughness: 0.85 }),
+    // 7. Instanced Forest & Garden Foliage (48+ trees & boulders in just 4 GPU draw calls!)
+    this.buildInstancedLandscape(hw, hd, flatRadius);
+
+    // 8. Rebuild volumetric sunbeams
+    this.rebuildSunbeams(room);
+  }
+
+  private buildInstancedLandscape(hw: number, hd: number, flatRadius: number): void {
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#5a4536', roughness: 0.92 });
+    const foliageA = new THREE.MeshStandardMaterial({ color: '#45643a', roughness: 0.82 });
+    const foliageB = new THREE.MeshStandardMaterial({ color: '#5b7847', roughness: 0.84 });
+    const boulderMat = new THREE.MeshStandardMaterial({ color: '#8b8880', roughness: 0.88 });
+
+    // Generate deterministic tree coordinates distributed naturally across the garden & surrounding hills
+    const broadleaf: Array<[number, number, number]> = [
+      [hw + 10.5, 2.2, 1.3],
+      [hw + 12.2, -4.5, 1.5],
+      [hw + 15.5, 4.8, 1.45],
+      [hw + 17.5, -1.2, 1.7],
+      [hw + 9.2, 6.4, 1.15],
+      [hw + 14.0, -9.5, 1.6],
+      [-hw - 8.5, -hd - 6.0, 1.35],
+      [-hw - 12.0, 4.5, 1.5],
+      [1.2, -hd - 8.5, 1.3],
+      [2.5, hd + 8.0, 1.4],
     ];
-
-    const treeCoords: Array<[number, number, number, boolean]> = [
-      [hw + 6.4, -hd * 0.75, 1.2, false],
-      [hw + 8.6, 0.35, 1.45, false],
-      [hw + 6.2, hd * 0.95, 1.05, true],
-      [hw + 11.2, -3.2, 1.55, false],
-      [hw + 12.8, 2.8, 1.4, true],
-      [hw + 16.5, -0.8, 1.75, false],
-      [-hw - 8, -hd - 6, 1.3, false],
-      [0.8, -hd - 7.5, 1.25, true],
-    ];
-    for (let idx = 0; idx < treeCoords.length; idx++) {
-      const [tx, tz, sc, cypress] = treeCoords[idx];
-      const tree = new THREE.Group();
-
-      if (cypress) {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * sc, 0.11 * sc, 1.1 * sc, 8), trunkMat);
-        trunk.position.y = 0.55 * sc;
-        tree.add(trunk);
-        const crownMat = foliageMats[idx % foliageMats.length];
-        for (let tier = 0; tier < 5; tier++) {
-          const r = (0.58 - tier * 0.09) * sc;
-          const cone = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), crownMat);
-          cone.scale.set(0.75, 1.65, 0.75);
-          cone.position.y = (1.35 + tier * 0.62) * sc;
-          cone.castShadow = true;
-          tree.add(cone);
-        }
-      } else {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * sc, 0.15 * sc, 2.2 * sc, 10), trunkMat);
-        trunk.position.y = 1.1 * sc;
-        trunk.castShadow = true;
-        tree.add(trunk);
-
-        // Two angled branches
-        for (const sb of [-1, 1]) {
-          const br = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * sc, 0.065 * sc, 1.15 * sc, 8), trunkMat);
-          br.position.set(sb * 0.32 * sc, 2.05 * sc, sb * 0.14 * sc);
-          br.rotation.z = -sb * 0.52;
-          tree.add(br);
-        }
-
-        const puffs: Array<[number, number, number, number, number]> = [
-          [0, 2.75, 0, 1.05, 0],
-          [-0.68, 2.42, 0.35, 0.82, 1],
-          [0.65, 2.48, -0.32, 0.86, 2],
-          [0.15, 3.25, 0.22, 0.78, 1],
-          [-0.25, 2.55, -0.58, 0.72, 0],
-          [0.35, 2.6, 0.55, 0.7, 2],
-        ];
-        for (const [px, py, pz, r, mIdx] of puffs) {
-          const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r * sc, 2), foliageMats[(idx + mIdx) % foliageMats.length]);
-          puff.scale.set(1.15, 0.82, 1.1);
-          puff.position.set(px * sc, py * sc, pz * sc);
-          puff.castShadow = true;
-          tree.add(puff);
-        }
-      }
-
-      tree.position.set(tx, -0.15, tz);
-      this.exterior.add(tree);
+    // Ring of distant hillside trees
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2 + 0.18;
+      const dist = 24 + ((i * 7) % 5) * 6.5;
+      const tx = Math.cos(angle) * dist + 4;
+      const tz = Math.sin(angle) * dist;
+      const sc = 1.2 + ((i * 13) % 7) * 0.14;
+      broadleaf.push([tx, tz, sc]);
     }
 
-    // Sculpted garden privacy hedge
-    const hedge = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.35, deckD + 10), foliageMats[0]);
-    hedge.position.set(hw + 5.3, 0.52, 0);
-    hedge.receiveShadow = true;
-    this.exterior.add(hedge);
+    const cypresses: Array<[number, number, number]> = [
+      [hw + 7.2, hd + 2.8, 1.1],
+      [hw + 11.4, hd + 1.4, 1.25],
+      [hw + 11.8, -hd - 3.2, 1.3],
+      [hw + 19.5, 7.5, 1.4],
+      [hw + 21.0, -7.2, 1.5],
+      [hw + 8.5, -hd - 4.8, 1.15],
+      [-hw - 9.0, hd + 5.5, 1.35],
+      [-hw - 6.5, -hd - 9.5, 1.25],
+    ];
 
-    // Rebuild volumetric sunbeam planes sized to the East window bays
-    this.rebuildSunbeams(room);
+    const dummy = new THREE.Object3D();
+
+    // Instanced broadleaf trunks
+    const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.16, 2.2, 8), trunkMat, broadleaf.length);
+    trunkInst.castShadow = true;
+    // Instanced broadleaf foliage (3 puffs per tree)
+    const crownInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.0, 1), foliageA, broadleaf.length * 3);
+    crownInst.castShadow = true;
+
+    let ci = 0;
+    for (let i = 0; i < broadleaf.length; i++) {
+      const [tx, tz, sc] = broadleaf[i];
+      const ty = terrainHeight(tx, tz, flatRadius);
+
+      dummy.position.set(tx, ty + 1.05 * sc, tz);
+      dummy.rotation.set(0, i * 1.1, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      trunkInst.setMatrixAt(i, dummy.matrix);
+
+      const offsets: Array<[number, number, number, number, number]> = [
+        [0, 2.7, 0, 1.15, 0.85],
+        [-0.55, 2.35, 0.35, 0.86, 0.78],
+        [0.52, 2.45, -0.35, 0.88, 0.8],
+      ];
+      for (const [ox, oy, oz, rx, ry] of offsets) {
+        dummy.position.set(tx + ox * sc, ty + oy * sc, tz + oz * sc);
+        dummy.rotation.set(i * 0.4, ci * 0.9, 0);
+        dummy.scale.set(rx * sc, ry * sc, rx * sc);
+        dummy.updateMatrix();
+        crownInst.setMatrixAt(ci++, dummy.matrix);
+      }
+    }
+    trunkInst.instanceMatrix.needsUpdate = true;
+    crownInst.instanceMatrix.needsUpdate = true;
+    this.exterior.add(trunkInst, crownInst);
+
+    // Instanced Mediterranean Cypress trees
+    const cypInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.62, 4.2, 9), foliageB, cypresses.length);
+    cypInst.castShadow = true;
+    for (let i = 0; i < cypresses.length; i++) {
+      const [tx, tz, sc] = cypresses[i];
+      const ty = terrainHeight(tx, tz, flatRadius);
+      dummy.position.set(tx, ty + 2.1 * sc, tz);
+      dummy.rotation.set(0, i * 0.8, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      cypInst.setMatrixAt(i, dummy.matrix);
+    }
+    cypInst.instanceMatrix.needsUpdate = true;
+    this.exterior.add(cypInst);
+
+    // Architectural garden boulders along pool & lawn edge
+    const boulders: Array<[number, number, number]> = [
+      [hw + 6.4, 2.2, 0.55],
+      [hw + 7.1, 2.7, 0.36],
+      [hw + 10.6, -1.6, 0.65],
+      [hw + 11.4, -2.2, 0.42],
+      [hw + 8.8, 3.8, 0.48],
+    ];
+    const bInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.7, 1), boulderMat, boulders.length);
+    bInst.receiveShadow = true;
+    for (let i = 0; i < boulders.length; i++) {
+      const [bx, bz, sc] = boulders[i];
+      const by = terrainHeight(bx, bz, flatRadius);
+      dummy.position.set(bx, by + sc * 0.28, bz);
+      dummy.rotation.set(i * 0.7, i * 1.3, 0.2);
+      dummy.scale.set(sc * 1.25, sc * 0.65, sc);
+      dummy.updateMatrix();
+      bInst.setMatrixAt(i, dummy.matrix);
+    }
+    bInst.instanceMatrix.needsUpdate = true;
+    this.exterior.add(bInst);
   }
 
   private rebuildSunbeams(room: RoomConfig): void {
@@ -482,7 +626,6 @@ export class StudioEnvironment {
     const bayW = (winW / bays) * 0.78;
     const beamLen = Math.min(room.width * 0.82, 4.8);
 
-    // Create crossed soft planes per window bay so rays read softly from every angle
     for (let b = 0; b < bays; b++) {
       const bz = -winW / 2 + (winW * (b + 0.5)) / bays;
       const anchor = new THREE.Group();
@@ -506,18 +649,16 @@ export class StudioEnvironment {
     }
   }
 
-  /** Synchronise sun, sky, RectAreaLight portal, volumetric sunbeams, PMREM IBL, ceiling lights & placed lamps. */
   update(room: RoomConfig, sceneRoot: THREE.Object3D): void {
     this.rebuildExterior(room);
 
-    const extent = Math.max(room.width, room.depth) * 0.85 + 2.2;
+    const extent = Math.max(room.width, room.depth) * 0.95 + 3.2;
     this.sun.shadow.camera.left = -extent;
     this.sun.shadow.camera.right = extent;
     this.sun.shadow.camera.top = extent;
     this.sun.shadow.camera.bottom = -extent;
     this.sun.shadow.camera.updateProjectionMatrix();
 
-    // Solar elevation & azimuth from timeOfDay (6 = sunrise, 12 = noon, 19 = sunset)
     const t = ((room.timeOfDay % 24) + 24) % 24;
     const dayPhase = (t - 6) / 13;
     const elevRad = Math.sin(dayPhase * Math.PI) * THREE.MathUtils.degToRad(56);
@@ -535,7 +676,7 @@ export class StudioEnvironment {
     this.sunDir.set(sunX, sunY, sunZ).normalize();
 
     this.sky.material.uniforms.sunPosition.value.copy(this.sunDir);
-    this.sun.position.copy(this.sunDir).multiplyScalar(16);
+    this.sun.position.copy(this.sunDir).multiplyScalar(18);
     this.sun.target.position.set(0, 0.6, 0);
     this.sun.target.updateMatrixWorld();
 
@@ -543,12 +684,10 @@ export class StudioEnvironment {
     const golden = 1 - THREE.MathUtils.smoothstep(clampedElev, 0.05, 0.48);
     this.lastDaylight = daylight;
 
-    // Sun light
     const sunCol = new THREE.Color('#fff9f0').lerp(new THREE.Color('#ff9848'), golden * 0.88);
     this.sun.color.copy(sunCol);
     this.sun.intensity = daylight * (3.9 - golden * 1.0);
 
-    // Physical Window Portal RectAreaLight aligned with the East panoramic window
     const winW = Math.min(room.depth * 0.64, Math.max(1.4, room.depth - 1.3));
     const sillY = 0.22;
     const headY = Math.max(sillY + 1.2, room.height - 0.34);
@@ -562,7 +701,6 @@ export class StudioEnvironment {
     this.windowAreaLight.color.copy(portalCol);
     this.windowAreaLight.intensity = 0.25 + daylight * (2.6 - golden * 0.4);
 
-    // Volumetric sunbeams oriented along incoming sun ray (-sunDir)
     const beamDir = this.sunDir.clone().negate().normalize();
     const downAxis = new THREE.Vector3(0, -1, 0);
     const beamQuat = new THREE.Quaternion().setFromUnitVectors(downAxis, beamDir);
@@ -574,7 +712,6 @@ export class StudioEnvironment {
     this.beamMat.uniforms.uColor.value.copy(sunCol);
     this.beamMat.uniforms.uOpacity.value = daylight * (0.048 + golden * 0.052);
 
-    // Atmospheric distance fog color follows sky horizon
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color
         .set('#141c2c')
@@ -582,14 +719,12 @@ export class StudioEnvironment {
         .lerp(new THREE.Color('#e8b88c'), golden * daylight * 0.55);
     }
 
-    // Hemisphere ambient
     const skyCol = new THREE.Color('#182238').lerp(new THREE.Color('#d0e3ff'), daylight);
     const groundCol = new THREE.Color('#1c1816').lerp(new THREE.Color('#a48e76'), daylight);
     this.hemi.color.copy(skyCol);
     this.hemi.groundColor.copy(groundCol);
     this.hemi.intensity = 0.14 + daylight * 0.62 + (room.lightsOn ? 0.16 : 0);
 
-    // Artificial lights (Kelvin)
     const lampColor = kelvinToColor(room.lightKelvin);
     const lampFactor = room.lightsOn ? 1 : 0;
     const ceilingY = room.height - 0.16;
@@ -602,10 +737,9 @@ export class StudioEnvironment {
       fl.intensity = fillIntensity;
     }
 
-    // Exterior terrace evening LED strip
-    this.deckGlowMat.emissiveIntensity = (1 - daylight * 0.75) * (room.lightsOn ? 2.2 : 0.8);
+    this.deckGlowMat.emissiveIntensity = (1 - daylight * 0.72) * (room.lightsOn ? 2.6 : 1.0);
+    this.waterMat.color.set('#183644').lerp(new THREE.Color('#2f7588'), daylight);
 
-    // Emissive lamp shades, bulbs, downlights & ceiling cove strip
     for (const m of glowMaterials) {
       if (m.name === 'bulb') {
         m.emissive.copy(lampColor);
@@ -621,7 +755,6 @@ export class StudioEnvironment {
       }
     }
 
-    // Placed product lights & cached animated fireplace nodes (zero per-frame traversal!)
     this.cachedFireLights = [];
     this.cachedFlames = [];
     sceneRoot.traverse((o) => {
@@ -637,13 +770,11 @@ export class StudioEnvironment {
       }
     });
 
-    // Update sky-synced PMREM environment reflections
     this.rebuildEnvironmentMap(daylight, golden, room.lightsOn, lampColor);
     this.scene.environmentIntensity = 0.24 + daylight * 0.44 + lampFactor * 0.24;
     this.renderer.toneMappingExposure = room.exposure * this.brightnessMultiplier;
   }
 
-  /** Lightweight O(k) per-frame ambient animation (zero scene traversal). */
   animate(dt: number, nowMs: number): void {
     if (this.reducedMotion) return;
 
@@ -652,9 +783,11 @@ export class StudioEnvironment {
       u.time.value += dt * 0.35;
     }
 
-    if (this.cachedFireLights.length === 0 && this.cachedFlames.length === 0) return;
-
     const t = nowMs * 0.001;
+    // Gentle water pool shimmer
+    this.waterMat.roughness = 0.055 + Math.sin(t * 1.4) * 0.015;
+
+    if (this.cachedFireLights.length === 0 && this.cachedFlames.length === 0) return;
     for (let i = 0; i < this.cachedFireLights.length; i++) {
       const light = this.cachedFireLights[i];
       const base = typeof light.userData.baseIntensity === 'number' ? light.userData.baseIntensity : 4.2;
@@ -676,5 +809,6 @@ export class StudioEnvironment {
     this.pmrem.dispose();
     this.beamMat.dispose();
     this.deckGlowMat.dispose();
+    this.waterMat.dispose();
   }
 }

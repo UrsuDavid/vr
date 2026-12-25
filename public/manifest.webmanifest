@@ -1,0 +1,19 @@
+{
+  "name": "Atelier VR — Interior Design Studio",
+  "short_name": "Atelier VR",
+  "description": "Photorealistic WebXR VR & desktop interior design studio with 1:1 brand furniture, custom 3D model import, 2D floorplan, and outdoor terrain.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#141311",
+  "theme_color": "#141311",
+  "categories": ["design", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

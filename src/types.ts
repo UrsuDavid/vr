@@ -12,7 +12,8 @@ export type ProductCategory =
   | 'Lighting'
   | 'Rugs'
   | 'Decor'
-  | 'Plants';
+  | 'Plants'
+  | 'Outdoor';
 
 export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'Sofas',
@@ -24,6 +25,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'Rugs',
   'Decor',
   'Plants',
+  'Outdoor',
 ];
 
 /** Procedural geometry builders available for products without a glTF model. */
@@ -52,7 +54,10 @@ export type BuilderKind =
   | 'curtains'
   | 'vase'
   | 'fireplace'
-  | 'frameTv';
+  | 'frameTv'
+  | 'outdoorLounger'
+  | 'firePit'
+  | 'patioUmbrella';
 
 export const BUILDER_KINDS: BuilderKind[] = [
   'sofa',
@@ -80,6 +85,9 @@ export const BUILDER_KINDS: BuilderKind[] = [
   'vase',
   'fireplace',
   'frameTv',
+  'outdoorLounger',
+  'firePit',
+  'patioUmbrella',
 ];
 
 export type GraphicsQuality = 'performance' | 'balanced' | 'high' | 'ultra';

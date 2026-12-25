@@ -299,8 +299,23 @@ export class StudioEngine {
     return [THREE.MathUtils.clamp(x, -hw, hw), THREE.MathUtils.clamp(z, -hd, hd)];
   }
 
+  /**
+   * Seamless indoor + terrace + garden boundary for Walk & Teleport locomotion.
+   * Lets the user walk freely inside the room AND step out east onto the timber
+   * terrace and garden walkway up to 14m outside.
+   */
+  clampWalkable(x: number, z: number, margin = 0.35, room: RoomConfig = this.store.design.room): [number, number] {
+    const hw = Math.max(0.2, room.width / 2 - margin);
+    const hd = Math.max(0.2, room.depth / 2 - margin);
+    // Inside room X bounds -> stay within room Z; outside East (+X) -> open terrace & garden bounds
+    if (x <= hw + 0.1) {
+      return [THREE.MathUtils.clamp(x, -hw, hw + 13.5), THREE.MathUtils.clamp(z, -hd, hd)];
+    }
+    return [THREE.MathUtils.clamp(x, -hw, hw + 13.5), THREE.MathUtils.clamp(z, -hd - 4.5, hd + 4.5)];
+  }
+
   getTeleportTargets(): THREE.Object3D[] {
-    return [...this.room.floorMeshes, ...this.products.getWalkableSurfaces()];
+    return [...this.room.floorMeshes, ...this.products.getWalkableSurfaces(), ...this.environment.walkableExterior];
   }
 
   private updateBlink(dt: number): void {

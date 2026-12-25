@@ -11,13 +11,15 @@ import {
   type ProductCategory,
   type WallFinish,
 } from '../types';
-import { getProduct, priceFor, PRODUCTS } from '../data/catalog';
+import { getAllBrands, getProduct, priceFor, PRODUCTS } from '../data/catalog';
 import { PRESETS, type Store } from '../state/Store';
 import type { SettingsStore } from '../state/Settings';
 import { tr } from '../state/i18n';
 import type { StudioEngine } from '../engine/StudioEngine';
 import type { DesktopControls, ViewPresetId } from '../interaction/DesktopControls';
 import { MainMenu } from './MainMenu';
+import { BlueprintMinimap } from './Minimap';
+import { StudioApps } from './StudioApps';
 
 /**
  * Optimized Desktop Architectural Studio UI.
@@ -59,8 +61,6 @@ const FINISH_LABELS: Record<WallFinish, string> = {
   panelling: 'Wall Panelling',
 };
 
-const BRANDS = Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort();
-
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs?: Record<string, string>,
@@ -88,6 +88,8 @@ function formatHour(h: number): string {
 
 export class DesktopUI {
   readonly mainMenu: MainMenu;
+  readonly minimap: BlueprintMinimap;
+  readonly studioApps: StudioApps;
 
   private leftTab: 'catalog' | 'roomItems' = 'catalog';
   private rightTab: 'item' | 'room' = 'room';
@@ -118,6 +120,7 @@ export class DesktopUI {
   private menuBtn!: HTMLButtonElement;
   private selectToolBtn!: HTMLButtonElement;
   private teleportToolBtn!: HTMLButtonElement;
+  private measureToolBtn!: HTMLButtonElement;
   private walkModeBtn!: HTMLButtonElement;
   private flyModeBtn!: HTMLButtonElement;
   private orbitModeBtn!: HTMLButtonElement;
@@ -167,6 +170,15 @@ export class DesktopUI {
       this.toastEl,
     );
 
+    this.minimap = new BlueprintMinimap(this.mount, this.store, this.engine, this.controls);
+    this.studioApps = new StudioApps(
+      this.mount,
+      this.store,
+      this.settings,
+      this.controls,
+      () => this.renderLeftContent(),
+      (msg) => this.toast(msg),
+    );
     this.mainMenu = new MainMenu(
       this.mount,
       this.store,
@@ -351,7 +363,10 @@ export class DesktopUI {
     this.teleportToolBtn = el('button', { class: 'btn', id: 'tool-teleport', title: 'Click or drag on floor to teleport (T)' }, 'Teleport');
     this.teleportToolBtn.addEventListener('click', () => this.controls.setTool('teleport'));
 
-    const toolGroup = el('div', { class: 'seg-group' }, this.selectToolBtn, this.teleportToolBtn);
+    this.measureToolBtn = el('button', { class: 'btn', id: 'tool-measure', title: 'Measure exact 3D distance between any 2 points' }, 'Measure');
+    this.measureToolBtn.addEventListener('click', () => this.controls.setTool(this.controls.tool === 'measure' ? 'select' : 'measure'));
+
+    const toolGroup = el('div', { class: 'seg-group' }, this.selectToolBtn, this.teleportToolBtn, this.measureToolBtn);
 
     this.walkModeBtn = el('button', { class: 'btn', id: 'mode-walk', title: 'Eye-level walkthrough (V)' }, 'Walk');
     this.walkModeBtn.addEventListener('click', () => this.controls.setCameraMode('walk'));
@@ -477,6 +492,7 @@ export class DesktopUI {
   private renderToolbarState(): void {
     this.selectToolBtn.classList.toggle('active', this.controls.tool === 'select');
     this.teleportToolBtn.classList.toggle('active', this.controls.tool === 'teleport');
+    this.measureToolBtn.classList.toggle('active', this.controls.tool === 'measure');
     this.walkModeBtn.classList.toggle('active', this.controls.cameraMode === 'walk');
     this.flyModeBtn.classList.toggle('active', this.controls.cameraMode === 'fly');
     this.orbitModeBtn.classList.toggle('active', this.controls.cameraMode === 'orbit');
@@ -485,6 +501,15 @@ export class DesktopUI {
   }
 
   private renderHintbar(): void {
+    if (this.controls.tool === 'measure') {
+      const dist = this.controls.measureState.distanceMeters;
+      if (dist > 0.001) {
+        this.hintbar.innerHTML = `<strong>Tape Measure</strong> · Distance: <strong>${this.settings.formatDimension(dist)}</strong> (${this.settings.formatCm(dist)}) · Click anywhere to start a new measurement · <strong>Esc</strong> exit`;
+      } else {
+        this.hintbar.innerHTML = '<strong>Tape Measure</strong> · Click first point on any wall, floor, or furniture · <strong>Esc</strong> exit';
+      }
+      return;
+    }
     if (this.controls.tool === 'teleport') {
       this.hintbar.innerHTML = this.t('hintTeleport');
       return;
@@ -503,6 +528,7 @@ export class DesktopUI {
   // ---- Left Drawer: Catalog & Placed Products ----
 
   private renderLeftContent(): void {
+    const prevScroll = this.leftBody.scrollTop;
     this.leftCatalogTabBtn.classList.toggle('active', this.leftTab === 'catalog');
     this.leftRoomTabBtn.classList.toggle('active', this.leftTab === 'roomItems');
     this.leftRoomTabBtn.textContent = `${this.t('inRoom')} (${this.store.design.items.length})`;
@@ -513,6 +539,7 @@ export class DesktopUI {
     } else {
       this.renderPlacedListTab();
     }
+    this.leftBody.scrollTop = prevScroll;
   }
 
   private renderCatalogTab(): void {
@@ -530,7 +557,7 @@ export class DesktopUI {
 
     const brandSelect = el('select', { class: 'select-input', id: 'catalog-brand', 'aria-label': 'Filter by brand' });
     brandSelect.append(el('option', { value: 'All' }, this.t('allBrands')));
-    for (const b of BRANDS) {
+    for (const b of getAllBrands()) {
       const opt = el('option', { value: b }, b);
       if (this.brandFilter === b) opt.selected = true;
       brandSelect.append(opt);
@@ -539,6 +566,12 @@ export class DesktopUI {
       this.brandFilter = brandSelect.value;
       renderGrid();
     });
+
+    const addCustomBtn = el('button', { class: 'btn subtle', id: 'btn-open-creator' }, '+ Custom / .GLB');
+    addCustomBtn.addEventListener('click', () => this.studioApps.open('creator'));
+
+    const budgetBtn = el('button', { class: 'btn subtle', id: 'btn-open-budget' }, 'Shopping List');
+    budgetBtn.addEventListener('click', () => this.studioApps.open('budget'));
 
     const catWrap = el('div', { class: 'chips' });
     const cats: Array<ProductCategory | 'All'> = ['All', ...PRODUCT_CATEGORIES];
@@ -577,7 +610,12 @@ export class DesktopUI {
     };
 
     renderGrid();
-    this.leftBody.append(el('div', { class: 'filter-row' }, search, brandSelect), catWrap, list);
+    this.leftBody.append(
+      el('div', { class: 'row-btns' }, addCustomBtn, budgetBtn),
+      el('div', { class: 'filter-row' }, search, brandSelect),
+      catWrap,
+      list,
+    );
   }
 
   private buildProductCard(prod: Product): HTMLElement {
@@ -610,7 +648,7 @@ export class DesktopUI {
     );
 
     card.addEventListener('click', () => {
-      const spawn = this.controls.getSpawnPoint(prod.placement);
+      const spawn = this.controls.getSpawnPoint(prod.placement, prod.category === 'Outdoor');
       this.store.addProduct(prod, spawn.position, spawn.rotationY);
       this.toast(`Placed ${prod.brand} ${prod.name}`);
     });
@@ -625,14 +663,14 @@ export class DesktopUI {
       if (prod) totalEur += priceFor(prod, it.sizeIndex);
     }
 
-    this.leftBody.append(
-      el(
-        'div',
-        { class: 'summary-bar' },
-        el('span', { class: 'summary-label' }, `${items.length} · ${this.settings.getCountryInfo().currency}`),
-        el('span', { class: 'summary-total' }, this.settings.formatPrice(totalEur)),
-      ),
+    const summaryBar = el(
+      'div',
+      { class: 'summary-bar', style: 'cursor:pointer', title: 'Open full Shopping List & CSV export' },
+      el('span', { class: 'summary-label' }, `${items.length} · ${this.settings.getCountryInfo().currency} · List ↗`),
+      el('span', { class: 'summary-total' }, this.settings.formatPrice(totalEur)),
     );
+    summaryBar.addEventListener('click', () => this.studioApps.open('budget'));
+    this.leftBody.append(summaryBar);
 
     if (items.length === 0) {
       this.leftBody.append(el('div', { class: 'empty-hint' }, this.t('emptyRoomHint')));
@@ -683,6 +721,7 @@ export class DesktopUI {
   // ---- Right Drawer: Selected Product or Room & Lighting ----
 
   private renderRightContent(): void {
+    const prevScroll = this.rightBody.scrollTop;
     this.rightItemTabBtn.classList.toggle('active', this.rightTab === 'item');
     this.rightRoomTabBtn.classList.toggle('active', this.rightTab === 'room');
 
@@ -692,6 +731,7 @@ export class DesktopUI {
     } else {
       this.renderRoomInspector();
     }
+    this.rightBody.scrollTop = prevScroll;
   }
 
   private renderItemInspector(): void {

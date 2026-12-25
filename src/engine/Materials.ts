@@ -22,25 +22,25 @@ interface PresetSpec {
 }
 
 const PRODUCT_PRESETS: Record<MaterialKind, PresetSpec> = {
-  fabric: { tex: 'fabric', normal: 0.9, sheen: 0.6, sheenRoughness: 0.75 },
-  linen: { tex: 'linen', normal: 0.8, sheen: 0.35, sheenRoughness: 0.85 },
-  velvet: { tex: 'velvet', normal: 0.4, sheen: 1, sheenRoughness: 0.32 },
-  boucle: { tex: 'boucle', normal: 1.2, sheen: 0.5, sheenRoughness: 0.9 },
-  leather: { tex: 'leather', normal: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.45 },
-  wool: { tex: 'wool', normal: 1, sheen: 0.4, sheenRoughness: 0.9 },
-  oak: { tex: 'oak', normal: 0.35, clearcoat: 0.08, clearcoatRoughness: 0.5 },
-  walnut: { tex: 'walnut', normal: 0.35, clearcoat: 0.12, clearcoatRoughness: 0.45 },
-  ash: { tex: 'ash', normal: 0.35, clearcoat: 0.06, clearcoatRoughness: 0.5 },
-  lacquer: { tex: 'lacquer', normal: 0.1, clearcoat: 1, clearcoatRoughness: 0.06 },
-  marble: { tex: 'marble', normal: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.04 },
-  travertine: { tex: 'travertine', normal: 0.6 },
-  ceramic: { tex: 'ceramic', normal: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.08 },
-  terracotta: { tex: 'terracotta', normal: 0.6 },
-  metal: { tex: 'brushed', normal: 0.15, metalness: 1 },
-  brass: { tex: 'brushed', normal: 0.15, metalness: 1, clearcoat: 0.3, clearcoatRoughness: 0.2 },
-  chrome: { roughness: 0.04, metalness: 1 },
-  glass: { glass: true, roughness: 0.03 },
-  rattan: { tex: 'rattan', normal: 1 },
+  fabric: { tex: 'fabric', normal: 0.9, sheen: 0.6, sheenRoughness: 0.78, envIntensity: 0.45 },
+  linen: { tex: 'linen', normal: 0.8, sheen: 0.35, sheenRoughness: 0.85, envIntensity: 0.4 },
+  velvet: { tex: 'velvet', normal: 0.4, sheen: 1, sheenRoughness: 0.32, envIntensity: 0.55 },
+  boucle: { tex: 'boucle', normal: 1.2, sheen: 0.5, sheenRoughness: 0.92, envIntensity: 0.38 },
+  leather: { tex: 'leather', normal: 0.6, clearcoat: 0.28, clearcoatRoughness: 0.42, envIntensity: 0.9 },
+  wool: { tex: 'wool', normal: 1, sheen: 0.4, sheenRoughness: 0.92, envIntensity: 0.35 },
+  oak: { tex: 'oak', normal: 0.38, clearcoat: 0.1, clearcoatRoughness: 0.48, envIntensity: 0.72 },
+  walnut: { tex: 'walnut', normal: 0.38, clearcoat: 0.16, clearcoatRoughness: 0.4, envIntensity: 0.85 },
+  ash: { tex: 'ash', normal: 0.35, clearcoat: 0.08, clearcoatRoughness: 0.5, envIntensity: 0.68 },
+  lacquer: { tex: 'lacquer', normal: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, envIntensity: 1.15 },
+  marble: { tex: 'marble', normal: 0.22, clearcoat: 0.78, clearcoatRoughness: 0.04, envIntensity: 1.1 },
+  travertine: { tex: 'travertine', normal: 0.65, envIntensity: 0.55 },
+  ceramic: { tex: 'ceramic', normal: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.08, envIntensity: 1.05 },
+  terracotta: { tex: 'terracotta', normal: 0.65, envIntensity: 0.45 },
+  metal: { tex: 'brushed', normal: 0.16, metalness: 1, envIntensity: 1.25 },
+  brass: { tex: 'brushed', normal: 0.14, metalness: 1, clearcoat: 0.32, clearcoatRoughness: 0.18, envIntensity: 1.35 },
+  chrome: { roughness: 0.04, metalness: 1, envIntensity: 1.4 },
+  glass: { glass: true, roughness: 0.03, envIntensity: 1.3 },
+  rattan: { tex: 'rattan', normal: 1, envIntensity: 0.5 },
 };
 
 const FLOOR_TEXTURES: Record<FloorKind, TextureKey> = {
@@ -95,6 +95,7 @@ export class MaterialLibrary {
       color,
       roughness: spec.roughness ?? 1,
       metalness: spec.metalness ?? 0,
+      envMapIntensity: spec.envIntensity ?? 0.85,
     });
     if (spec.tex) {
       const set = getTextureSet(spec.tex);

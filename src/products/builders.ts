@@ -193,7 +193,7 @@ function sofaLike(i: BuildInput, single: boolean): THREE.Group {
     g.add(back);
   }
 
-  // Designer accent throw pillows on multi-seat sofas
+  // Designer accent throw pillows + draped wool throw blanket on multi-seat sofas
   if (!single && innerW > 1.1) {
     const pMat = throwPillowMaterial(i.primaryHex, i.accentHex);
     for (const sx of [-1, 1]) {
@@ -202,6 +202,12 @@ function sofaLike(i: BuildInput, single: boolean): THREE.Group {
       pil.rotation.set(-0.22, -sx * 0.42, sx * 0.08);
       g.add(pil);
     }
+    // Draped wool throw over the right arm
+    const throwMat = materials.product('wool', i.accentHex === '#ffffff' ? '#c9b8a0' : i.accentHex);
+    const armX = w / 2 - armW / 2;
+    g.add(place(roundedBox(armW + 0.03, 0.025, 0.46, 0.01, throwMat, 2), armX, armTop + 0.01, 0.08));
+    g.add(place(roundedBox(0.024, armH * 0.72, 0.44, 0.01, throwMat, 2), w / 2 + 0.012, armTop - armH * 0.36, 0.08));
+    g.add(place(roundedBox(0.022, armH * 0.48, 0.42, 0.01, throwMat, 2), armX - armW / 2 - 0.008, armTop - armH * 0.24, 0.08));
   }
   return g;
 }
@@ -386,9 +392,13 @@ function coffeeTable(i: BuildInput): THREE.Group {
   }
   g.add(place(roundedBox(w, t, d, 0.01, primary), 0, h - t / 2, 0));
   g.add(place(roundedBox(w - 0.16, 0.022, d - 0.14, 0.005, primary), 0, 0.12, 0));
+  const brassTip = materials.product('brass', '#c9a45c');
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      g.add(place(cylinder(0.022, 0.015, h - t, accent, 16), sx * (w / 2 - 0.07), (h - t) / 2, sz * (d / 2 - 0.06)));
+      const lx = sx * (w / 2 - 0.07);
+      const lz = sz * (d / 2 - 0.06);
+      g.add(place(cylinder(0.022, 0.015, h - t, accent, 16), lx, (h - t) / 2, lz));
+      g.add(place(cylinder(0.016, 0.0145, 0.055, brassTip, 14), lx, 0.0275, lz));
     }
   }
   return g;
@@ -1182,6 +1192,151 @@ function vase(i: BuildInput): THREE.Group {
   return g;
 }
 
+// ---------------------------------------------------------------------------
+// Outdoor Terrace & Garden Furniture
+// ---------------------------------------------------------------------------
+
+function outdoorLounger(i: BuildInput): THREE.Group {
+  const { w, d, h, primary, accent } = i;
+  const g = new THREE.Group();
+  const frameY = 0.28;
+  const slatCount = 12;
+
+  // Tapered timber/metal legs
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      g.add(place(roundedBox(0.05, frameY, 0.05, 0.008, accent), sx * (w / 2 - 0.06), frameY / 2, sz * (d / 2 - 0.14)));
+    }
+    // Side rails
+    g.add(place(roundedBox(0.045, 0.06, d, 0.008, accent), sx * (w / 2 - 0.03), frameY, 0));
+  }
+  // Slatted deck
+  for (let k = 0; k < slatCount; k++) {
+    const z = -d / 2 + 0.08 + ((d - 0.16) * k) / (slatCount - 1);
+    g.add(place(box(w - 0.08, 0.018, 0.09, accent), 0, frameY + 0.015, z));
+  }
+
+  // Cushioned lower mattress
+  const flatLen = d * 0.62;
+  const cushH = 0.095;
+  g.add(place(roundedBox(w - 0.04, cushH, flatLen, 0.038, primary, 4), 0, frameY + 0.03 + cushH / 2, d / 2 - flatLen / 2 - 0.02));
+
+  // Reclined backrest cushion + frame
+  const backLen = d * 0.36;
+  const backGroup = new THREE.Group();
+  backGroup.position.set(0, frameY + 0.03, d / 2 - flatLen - 0.02);
+  backGroup.rotation.x = Math.min(0.68, Math.max(0.35, (h - frameY) / backLen));
+  backGroup.add(place(roundedBox(w - 0.04, cushH, backLen, 0.038, primary, 4), 0, cushH / 2, -backLen / 2));
+  backGroup.add(place(roundedBox(w - 0.06, 0.024, backLen, 0.006, accent), 0, -0.012, -backLen / 2));
+  // Headrest bolster
+  const bolster = cylinder(0.065, 0.065, w * 0.68, primary, 20);
+  bolster.rotation.z = Math.PI / 2;
+  backGroup.add(place(bolster, 0, cushH + 0.045, -backLen * 0.78));
+  g.add(backGroup);
+
+  return g;
+}
+
+function firePit(i: BuildInput): THREE.Group {
+  const { w, h, primary, accent } = i;
+  const g = new THREE.Group();
+  const r = w / 2;
+
+  // Sculpted stone bowl
+  g.add(
+    lathe(
+      [
+        [0, 0],
+        [r * 0.56, 0],
+        [r * 0.78, h * 0.25],
+        [r, h * 0.85],
+        [r * 0.96, h],
+        [r * 0.72, h],
+        [r * 0.66, h * 0.62],
+        [0, h * 0.62],
+      ],
+      primary,
+      48,
+    ),
+  );
+
+  // Inner metallic burner ring & volcanic stones
+  const bowlY = h * 0.65;
+  g.add(place(cylinder(r * 0.62, r * 0.62, 0.04, fixed.darkSteel(), 32), 0, bowlY, 0));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.64, 0.012, 10, 48), accent);
+  rim.rotation.x = Math.PI / 2;
+  g.add(place(rim, 0, h - 0.006, 0));
+
+  const emberMat = materials.custom('fire-embers', () =>
+    new THREE.MeshStandardMaterial({ color: '#ff6a1a', emissive: '#ff4e00', emissiveIntensity: 3.4, roughness: 0.6 }),
+  );
+  g.add(place(cylinder(r * 0.34, r * 0.38, 0.03, emberMat, 24), 0, bowlY + 0.025, 0));
+
+  // Charred crossed logs
+  for (let k = 0; k < 3; k++) {
+    const log = cylinder(0.028, 0.032, r * 0.7, fixed.bark(), 8);
+    log.rotation.set(Math.PI / 2 - 0.28, (k * Math.PI * 2) / 3, 0.15);
+    g.add(place(log, Math.cos(k * 2.1) * 0.06, bowlY + 0.06, Math.sin(k * 2.1) * 0.06));
+  }
+
+  const flameOuterMat = materials.custom('flame-outer', () =>
+    new THREE.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  const flameInnerMat = materials.custom('flame-inner', () =>
+    new THREE.MeshBasicMaterial({ color: '#ffe48a', transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    const rad = k === 0 ? 0 : r * 0.16;
+    const fh = 0.18 + (k % 3) * 0.04;
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.045, fh, 7), flameOuterMat);
+    outer.geometry.translate(0, fh / 2, 0);
+    outer.position.set(Math.cos(a) * rad, bowlY + 0.04, Math.sin(a) * rad);
+    outer.userData.flameMesh = true;
+    outer.userData.phase = k * 1.4;
+    g.add(outer);
+
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.022, fh * 0.6, 6), flameInnerMat);
+    inner.geometry.translate(0, (fh * 0.6) / 2, 0);
+    inner.position.set(Math.cos(a) * rad, bowlY + 0.042, Math.sin(a) * rad);
+    inner.userData.flameMesh = true;
+    inner.userData.phase = k * 2.1 + 0.5;
+    g.add(inner);
+  }
+
+  const fireLight = new THREE.PointLight('#ff8c38', 4.8, 9, 1.8);
+  fireLight.position.set(0, h + 0.25, 0);
+  fireLight.castShadow = false;
+  fireLight.userData.fireLight = true;
+  fireLight.userData.baseIntensity = 4.8;
+  g.add(fireLight);
+
+  return g;
+}
+
+function patioUmbrella(i: BuildInput): THREE.Group {
+  const { w, h, primary, accent } = i;
+  const g = new THREE.Group();
+  const r = w / 2;
+
+  // Weighted architectural stone base
+  g.add(place(cylinder(0.26, 0.29, 0.075, fixed.darkSteel(), 32), 0, 0.0375, 0));
+  // Central timber/metal mast
+  g.add(place(cylinder(0.022, 0.024, h - 0.06, accent, 16), 0, (h - 0.06) / 2, 0));
+  // Octagonal linen canopy
+  const canopyH = 0.42;
+  const canopyGeo = new THREE.ConeGeometry(r, canopyH, 8, 1, true);
+  const canopy = makeMesh(canopyGeo, doubleSided(primary));
+  g.add(place(canopy, 0, h - canopyH / 2, 0));
+  // Valance trim skirt
+  const skirt = cylinder(r, r * 1.01, 0.09, doubleSided(primary), 8, true);
+  g.add(place(skirt, 0, h - canopyH - 0.045, 0));
+  // Finial cap
+  g.add(place(cylinder(0.012, 0.04, 0.08, accent, 12), 0, h + 0.03, 0));
+
+  return g;
+}
+
 export const BUILDERS: Record<Product['builder'], Builder> = {
   sofa: (i) => sofaLike(i, false),
   sectionalSofa,
@@ -1208,4 +1363,7 @@ export const BUILDERS: Record<Product['builder'], Builder> = {
   vase,
   fireplace,
   frameTv,
+  outdoorLounger,
+  firePit,
+  patioUmbrella,
 };
