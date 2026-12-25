@@ -2,3 +2,18 @@ node_modules
 dist
 *.log
 .DS_Store
+
+# Obsidian local state, caches, and installed plugin binaries/secrets
+# (Shared vault settings in .obsidian/app.json, templates.json, daily-notes.json, graph.json stay tracked)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.obsidian/appearance.json
+.obsidian/hotkeys.json
+.obsidian/core-plugins.json
+.obsidian/core-plugins-migration.json
+.obsidian/community-plugins.json
+.obsidian/plugins/
+.obsidian/themes/
+.obsidian/snippets/
+.trash/

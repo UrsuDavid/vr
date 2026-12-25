@@ -44,3 +44,20 @@ WebXR requires a secure context (`https://` or `localhost`):
    ```
    Then open `http://localhost:5173` in the headset browser and tap **Enter VR**.
 2. **Static HTTPS deploy**: run `npm run build` and host the `dist/` folder on any HTTPS static host (GitHub Pages, Netlify, Cloudflare Pages, Vercel).
+
+## Obsidian Knowledge Base
+
+This repository is pre-configured as an [Obsidian](https://obsidian.md) vault (start at [docs/Home.md](docs/Home.md)):
+
+- Shared vault config in `.obsidian/` excludes `node_modules/`, `dist/`, `src/`, and `scripts/`, saves new notes to `docs/`, saves attachments to `docs/Assets/`, uses GitHub-compatible relative Markdown links, and wires Daily Notes (`docs/Journal/`) & Templates (`docs/Templates/`).
+- Local Obsidian UI state, caches, and plugin binaries/secrets are gitignored in `.gitignore`.
+
+To connect Obsidian with automatic GitHub sync on your computer:
+
+```bash
+git pull
+npm run obsidian:setup
+```
+
+Then open Obsidian → **Open folder as vault** → select this repository root (`vr/`), and click **Trust author and enable plugins** so the pre-configured **Git** plugin activates (scoped via `autoCommitGlobMode: "include"` to only commit `docs/**`, `README.md`, and shared `.obsidian/*.json` config files, never in-progress code under `src/`).
+

@@ -1,0 +1,104 @@
+{
+  "nodes": [
+    {
+      "id": "home-node",
+      "type": "file",
+      "file": "docs/Home.md",
+      "x": -180,
+      "y": -320,
+      "width": 360,
+      "height": 180,
+      "color": "2"
+    },
+    {
+      "id": "arch-node",
+      "type": "file",
+      "file": "docs/Architecture.md",
+      "x": -180,
+      "y": -60,
+      "width": 360,
+      "height": 220,
+      "color": "5"
+    },
+    {
+      "id": "catalog-node",
+      "type": "file",
+      "file": "docs/Product-Catalog.md",
+      "x": -620,
+      "y": 240,
+      "width": 360,
+      "height": 220,
+      "color": "4"
+    },
+    {
+      "id": "vr-node",
+      "type": "file",
+      "file": "docs/VR-Controls.md",
+      "x": 260,
+      "y": 240,
+      "width": 360,
+      "height": 220,
+      "color": "6"
+    },
+    {
+      "id": "roadmap-node",
+      "type": "file",
+      "file": "docs/Roadmap.md",
+      "x": -180,
+      "y": 240,
+      "width": 360,
+      "height": 220,
+      "color": "3"
+    },
+    {
+      "id": "readme-node",
+      "type": "file",
+      "file": "README.md",
+      "x": 260,
+      "y": -320,
+      "width": 360,
+      "height": 180,
+      "color": "1"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-home-readme",
+      "fromNode": "home-node",
+      "fromSide": "right",
+      "toNode": "readme-node",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-home-arch",
+      "fromNode": "home-node",
+      "fromSide": "bottom",
+      "toNode": "arch-node",
+      "toSide": "top"
+    },
+    {
+      "id": "edge-arch-catalog",
+      "fromNode": "arch-node",
+      "fromSide": "bottom",
+      "toNode": "catalog-node",
+      "toSide": "top",
+      "label": "Catalog & glTF"
+    },
+    {
+      "id": "edge-arch-roadmap",
+      "fromNode": "arch-node",
+      "fromSide": "bottom",
+      "toNode": "roadmap-node",
+      "toSide": "top",
+      "label": "Planning"
+    },
+    {
+      "id": "edge-arch-vr",
+      "fromNode": "arch-node",
+      "fromSide": "bottom",
+      "toNode": "vr-node",
+      "toSide": "top",
+      "label": "WebXR & Desktop"
+    }
+  ]
+}

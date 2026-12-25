@@ -1,0 +1,6 @@
+{
+  "folder": "docs/Journal",
+  "format": "YYYY-MM-DD",
+  "template": "docs/Templates/Dev-Log",
+  "autorun": false
+}
