@@ -1,0 +1,583 @@
+{
+  "palettes": {
+    "fabric": [
+      { "name": "Oatmeal", "hex": "#d8cbb5" },
+      { "name": "Stone Grey", "hex": "#9a958e" },
+      { "name": "Charcoal", "hex": "#4a4b4e" },
+      { "name": "Sage", "hex": "#8f9e86" },
+      { "name": "Terracotta", "hex": "#b8674a" },
+      { "name": "Navy", "hex": "#2f3d55" },
+      { "name": "Ochre", "hex": "#c79a3e" },
+      { "name": "Blush", "hex": "#d9a9a0" }
+    ],
+    "velvet": [
+      { "name": "Emerald", "hex": "#1f5c4a" },
+      { "name": "Midnight", "hex": "#26304a" },
+      { "name": "Rust", "hex": "#9c4a2c" },
+      { "name": "Dusty Rose", "hex": "#c48f8a" },
+      { "name": "Mustard", "hex": "#c4962c" },
+      { "name": "Moss", "hex": "#5d6b3a" }
+    ],
+    "leather": [
+      { "name": "Cognac", "hex": "#8a4b25" },
+      { "name": "Tan", "hex": "#b07a4a" },
+      { "name": "Black", "hex": "#262424" },
+      { "name": "Chocolate", "hex": "#4a2e22" }
+    ],
+    "wood": [
+      { "name": "Natural", "hex": "#ffffff" },
+      { "name": "Smoked", "hex": "#b9a48c" },
+      { "name": "Ebonised", "hex": "#55504b" },
+      { "name": "Whitewash", "hex": "#f6f1ea" }
+    ],
+    "metal": [
+      { "name": "Matte Black", "hex": "#2a2a2a" },
+      { "name": "Brass", "hex": "#c9a45c" },
+      { "name": "Chrome", "hex": "#e8e8e8" },
+      { "name": "Bronze", "hex": "#7a5a3c" },
+      { "name": "White", "hex": "#efefef" }
+    ],
+    "ceramic": [
+      { "name": "Chalk", "hex": "#f2efe9" },
+      { "name": "Sand", "hex": "#d9c7a8" },
+      { "name": "Celadon", "hex": "#9aab94" },
+      { "name": "Clay", "hex": "#b36b4c" },
+      { "name": "Ink", "hex": "#2b2b2b" },
+      { "name": "Denim", "hex": "#3f5f80" }
+    ],
+    "stone": [
+      { "name": "Carrara", "hex": "#ffffff" },
+      { "name": "Warm", "hex": "#efe3d2" },
+      { "name": "Nero", "hex": "#4b4b4f" },
+      { "name": "Verde", "hex": "#8fa596" }
+    ]
+  },
+  "products": [
+    {
+      "id": "nordhem-alva-sofa",
+      "brand": "Nordhem",
+      "name": "Alva Sofa",
+      "category": "Sofas",
+      "builder": "sofa",
+      "description": "Deep-seated Scandinavian sofa with feather-wrapped cushions and solid wood legs.",
+      "price": 1290,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "2-seater", "w": 1.8, "d": 0.95, "h": 0.82, "price": 1290 },
+        { "name": "3-seater", "w": 2.2, "d": 0.95, "h": 0.82, "price": 1590 },
+        { "name": "4-seater", "w": 2.65, "d": 0.98, "h": 0.82, "price": 1890 }
+      ],
+      "colors": "fabric",
+      "materials": ["fabric", "boucle", "linen", "velvet", "leather"],
+      "accentMaterials": ["oak", "walnut", "metal", "brass"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "moreau-velours-sofa",
+      "brand": "Atelier Moreau",
+      "name": "Velours Sofa",
+      "category": "Sofas",
+      "builder": "sofa",
+      "style": "plush",
+      "description": "Generously padded velvet sofa with rounded arms and slim brass feet.",
+      "price": 2390,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Medium", "w": 2.1, "d": 1.02, "h": 0.78, "price": 2390 },
+        { "name": "Large", "w": 2.5, "d": 1.05, "h": 0.78, "price": 2790 }
+      ],
+      "colors": "velvet",
+      "materials": ["velvet", "boucle", "fabric", "leather"],
+      "accentMaterials": ["brass", "metal", "walnut"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "kova-lounge-sofa",
+      "brand": "Kova Living",
+      "name": "Lounge Low Sofa",
+      "category": "Sofas",
+      "builder": "sofa",
+      "style": "low",
+      "description": "Low-slung modular lounge sofa with extra deep seats for relaxed living rooms.",
+      "price": 1790,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "3-seater", "w": 2.4, "d": 1.1, "h": 0.7, "price": 1790 },
+        { "name": "XL", "w": 3.0, "d": 1.1, "h": 0.7, "price": 2190 }
+      ],
+      "colors": "fabric",
+      "materials": ["boucle", "fabric", "linen", "velvet"],
+      "accentMaterials": ["metal", "oak"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "nordhem-alva-armchair",
+      "brand": "Nordhem",
+      "name": "Alva Armchair",
+      "category": "Chairs",
+      "builder": "armchair",
+      "description": "Matching armchair to the Alva sofa, compact footprint with a deep seat.",
+      "price": 690,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [{ "name": "Standard", "w": 0.88, "d": 0.9, "h": 0.82 }],
+      "colors": "fabric",
+      "materials": ["fabric", "boucle", "linen", "velvet", "leather"],
+      "accentMaterials": ["oak", "walnut", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "moreau-club-armchair",
+      "brand": "Atelier Moreau",
+      "name": "Club Armchair",
+      "category": "Chairs",
+      "builder": "armchair",
+      "style": "plush",
+      "description": "Classic club chair in full-grain leather with a softly rounded silhouette.",
+      "price": 1190,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [{ "name": "Standard", "w": 0.92, "d": 0.92, "h": 0.78 }],
+      "colors": "leather",
+      "materials": ["leather", "velvet", "boucle"],
+      "accentMaterials": ["walnut", "brass", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "oakline-fjord-chair",
+      "brand": "Oakline",
+      "name": "Fjord Dining Chair",
+      "category": "Chairs",
+      "builder": "diningChair",
+      "description": "Solid oak dining chair with an upholstered seat and gently curved backrest.",
+      "price": 249,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [{ "name": "Standard", "w": 0.48, "d": 0.52, "h": 0.82 }],
+      "colors": "fabric",
+      "materials": ["fabric", "leather", "boucle", "oak"],
+      "accentMaterials": ["oak", "walnut", "ash", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "casa-serena-cane-chair",
+      "brand": "Casa Serena",
+      "name": "Cane Dining Chair",
+      "category": "Chairs",
+      "builder": "diningChair",
+      "style": "cane",
+      "description": "Mediterranean dining chair with a hand-woven rattan back and seat.",
+      "price": 329,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [{ "name": "Standard", "w": 0.5, "d": 0.54, "h": 0.84 }],
+      "colors": "wood",
+      "materials": ["rattan", "linen", "leather"],
+      "accentMaterials": ["oak", "walnut", "ash", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "oakline-slab-coffee-table",
+      "brand": "Oakline",
+      "name": "Slab Coffee Table",
+      "category": "Tables",
+      "builder": "coffeeTable",
+      "description": "Rectangular coffee table with a 4 cm solid top and tapered legs.",
+      "price": 449,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "120 x 60", "w": 1.2, "d": 0.6, "h": 0.4, "price": 449 },
+        { "name": "140 x 70", "w": 1.4, "d": 0.7, "h": 0.4, "price": 529 }
+      ],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "ash", "marble", "lacquer"],
+      "accentMaterials": ["oak", "walnut", "metal", "brass"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "moreau-luna-coffee-table",
+      "brand": "Atelier Moreau",
+      "name": "Luna Round Coffee Table",
+      "category": "Tables",
+      "builder": "coffeeTable",
+      "style": "round",
+      "description": "Round marble coffee table on a sculpted pedestal base.",
+      "price": 990,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Ø 80", "w": 0.8, "d": 0.8, "h": 0.36, "price": 890 },
+        { "name": "Ø 100", "w": 1.0, "d": 1.0, "h": 0.36, "price": 990 }
+      ],
+      "colors": "stone",
+      "materials": ["marble", "travertine", "walnut", "lacquer"],
+      "accentMaterials": ["marble", "travertine", "brass", "metal"],
+      "accentColors": "stone"
+    },
+    {
+      "id": "oakline-long-dining-table",
+      "brand": "Oakline",
+      "name": "Long Dining Table",
+      "category": "Tables",
+      "builder": "diningTable",
+      "description": "Solid wood dining table that seats six to eight.",
+      "price": 1390,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "180 x 90", "w": 1.8, "d": 0.9, "h": 0.75, "price": 1390 },
+        { "name": "220 x 100", "w": 2.2, "d": 1.0, "h": 0.75, "price": 1690 },
+        { "name": "260 x 100", "w": 2.6, "d": 1.0, "h": 0.75, "price": 1990 }
+      ],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "ash", "marble"],
+      "accentMaterials": ["oak", "walnut", "ash", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "casa-serena-pebble-side-table",
+      "brand": "Casa Serena",
+      "name": "Pebble Side Table",
+      "category": "Tables",
+      "builder": "sideTable",
+      "description": "Small round side table, perfect next to a sofa or bed.",
+      "price": 219,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [{ "name": "Ø 45", "w": 0.45, "d": 0.45, "h": 0.52 }],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "travertine", "marble", "lacquer"],
+      "accentMaterials": ["metal", "brass", "oak"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "nordhem-studio-desk",
+      "brand": "Nordhem",
+      "name": "Studio Desk",
+      "category": "Tables",
+      "builder": "desk",
+      "description": "Minimal writing desk with a slim drawer and cable tray.",
+      "price": 590,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "120 cm", "w": 1.2, "d": 0.6, "h": 0.75, "price": 590 },
+        { "name": "150 cm", "w": 1.5, "d": 0.7, "h": 0.75, "price": 690 }
+      ],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "ash", "lacquer"],
+      "accentMaterials": ["metal", "oak", "walnut"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "nordhem-somn-bed",
+      "brand": "Nordhem",
+      "name": "Sömn Upholstered Bed",
+      "category": "Beds",
+      "builder": "bed",
+      "description": "Upholstered bed frame with a tall padded headboard. Mattress and linen shown for scale.",
+      "price": 1190,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "140 x 200", "w": 1.5, "d": 2.12, "h": 1.1, "price": 1090 },
+        { "name": "160 x 200", "w": 1.7, "d": 2.12, "h": 1.1, "price": 1190 },
+        { "name": "180 x 200", "w": 1.9, "d": 2.12, "h": 1.1, "price": 1290 }
+      ],
+      "colors": "fabric",
+      "materials": ["fabric", "linen", "boucle", "velvet", "oak", "walnut"],
+      "accentMaterials": ["oak", "walnut", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "oakline-grid-bookshelf",
+      "brand": "Oakline",
+      "name": "Grid Bookshelf",
+      "category": "Storage",
+      "builder": "bookshelf",
+      "description": "Open bookshelf with five shelves. Styled with books for scale.",
+      "price": 490,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "90 cm", "w": 0.9, "d": 0.36, "h": 1.9, "price": 490 },
+        { "name": "140 cm", "w": 1.4, "d": 0.36, "h": 1.9, "price": 690 }
+      ],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "ash", "lacquer"],
+      "accentMaterials": ["oak", "walnut", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "moreau-riviera-sideboard",
+      "brand": "Atelier Moreau",
+      "name": "Riviera Sideboard",
+      "category": "Storage",
+      "builder": "sideboard",
+      "description": "Four-door sideboard with fluted fronts and solid brass pulls.",
+      "price": 1490,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "160 cm", "w": 1.6, "d": 0.45, "h": 0.78, "price": 1490 },
+        { "name": "200 cm", "w": 2.0, "d": 0.45, "h": 0.78, "price": 1790 }
+      ],
+      "colors": "wood",
+      "materials": ["walnut", "oak", "ash", "lacquer"],
+      "accentMaterials": ["brass", "metal", "chrome"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "kova-media-unit",
+      "brand": "Kova Living",
+      "name": "Low Media Unit",
+      "category": "Storage",
+      "builder": "sideboard",
+      "style": "low",
+      "description": "Low TV and media console with push-to-open doors.",
+      "price": 690,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "180 cm", "w": 1.8, "d": 0.42, "h": 0.48, "price": 690 },
+        { "name": "220 cm", "w": 2.2, "d": 0.42, "h": 0.48, "price": 790 }
+      ],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "lacquer"],
+      "accentMaterials": ["metal", "oak"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "lumiere-arc-floor-lamp",
+      "brand": "Lumière & Co",
+      "name": "Halo Floor Lamp",
+      "category": "Lighting",
+      "builder": "floorLamp",
+      "description": "Floor lamp with a linen drum shade casting a warm diffuse glow.",
+      "price": 289,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [{ "name": "160 cm", "w": 0.45, "d": 0.45, "h": 1.6 }],
+      "colors": "ceramic",
+      "materials": ["linen", "fabric"],
+      "accentMaterials": ["brass", "metal", "chrome"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "lumiere-dome-pendant",
+      "brand": "Lumière & Co",
+      "name": "Dome Pendant",
+      "category": "Lighting",
+      "builder": "pendantLamp",
+      "description": "Spun metal dome pendant on an adjustable textile cord.",
+      "price": 219,
+      "currency": "EUR",
+      "placement": "ceiling",
+      "sizes": [
+        { "name": "Ø 40", "w": 0.4, "d": 0.4, "h": 0.9, "price": 219 },
+        { "name": "Ø 55", "w": 0.55, "d": 0.55, "h": 0.9, "price": 279 }
+      ],
+      "colors": "metal",
+      "materials": ["metal", "brass", "ceramic"],
+      "accentMaterials": ["brass", "metal"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "lumiere-gourd-table-lamp",
+      "brand": "Lumière & Co",
+      "name": "Gourd Table Lamp",
+      "category": "Lighting",
+      "builder": "tableLamp",
+      "description": "Glazed ceramic table lamp with a pleated linen shade.",
+      "price": 179,
+      "currency": "EUR",
+      "placement": "surface",
+      "sizes": [{ "name": "Standard", "w": 0.34, "d": 0.34, "h": 0.55 }],
+      "colors": "ceramic",
+      "materials": ["ceramic", "terracotta", "brass"],
+      "accentMaterials": ["linen", "fabric"],
+      "accentColors": "ceramic"
+    },
+    {
+      "id": "loomcraft-atlas-rug",
+      "brand": "Loomcraft",
+      "name": "Atlas Wool Rug",
+      "category": "Rugs",
+      "builder": "rug",
+      "description": "Hand-knotted wool rug with a tonal border.",
+      "price": 690,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "160 x 230", "w": 2.3, "d": 1.6, "h": 0.015, "price": 590 },
+        { "name": "200 x 300", "w": 3.0, "d": 2.0, "h": 0.015, "price": 790 },
+        { "name": "250 x 350", "w": 3.5, "d": 2.5, "h": 0.015, "price": 1090 }
+      ],
+      "colors": "fabric",
+      "materials": ["wool", "linen", "boucle"],
+      "accentMaterials": ["wool", "linen"],
+      "accentColors": "fabric"
+    },
+    {
+      "id": "loomcraft-orbit-rug",
+      "brand": "Loomcraft",
+      "name": "Orbit Round Rug",
+      "category": "Rugs",
+      "builder": "rug",
+      "style": "round",
+      "description": "Round flat-weave rug, ideal under round tables.",
+      "price": 390,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Ø 160", "w": 1.6, "d": 1.6, "h": 0.012, "price": 390 },
+        { "name": "Ø 200", "w": 2.0, "d": 2.0, "h": 0.012, "price": 520 }
+      ],
+      "colors": "fabric",
+      "materials": ["wool", "linen"],
+      "accentMaterials": ["wool", "linen"],
+      "accentColors": "fabric"
+    },
+    {
+      "id": "atelier-moreau-horizon-art",
+      "brand": "Atelier Moreau",
+      "name": "Horizon Canvas Print",
+      "category": "Decor",
+      "builder": "wallArt",
+      "description": "Abstract canvas print in a solid wood float frame. Colour drives the palette.",
+      "price": 249,
+      "currency": "EUR",
+      "placement": "wall",
+      "sizes": [
+        { "name": "70 x 100", "w": 0.7, "d": 0.04, "h": 1.0, "price": 249 },
+        { "name": "100 x 70", "w": 1.0, "d": 0.04, "h": 0.7, "price": 249 },
+        { "name": "120 x 160", "w": 1.2, "d": 0.04, "h": 1.6, "price": 449 }
+      ],
+      "colors": "ceramic",
+      "materials": ["linen"],
+      "accentMaterials": ["oak", "walnut", "metal", "brass"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "atelier-moreau-orbe-mirror",
+      "brand": "Atelier Moreau",
+      "name": "Orbe Round Mirror",
+      "category": "Decor",
+      "builder": "mirror",
+      "style": "round",
+      "description": "Round wall mirror with a thin metal frame.",
+      "price": 299,
+      "currency": "EUR",
+      "placement": "wall",
+      "sizes": [
+        { "name": "Ø 80", "w": 0.8, "d": 0.03, "h": 0.8, "price": 299 },
+        { "name": "Ø 100", "w": 1.0, "d": 0.03, "h": 1.0, "price": 379 }
+      ],
+      "colors": "metal",
+      "materials": ["chrome"],
+      "accentMaterials": ["brass", "metal", "oak"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "casa-serena-sheer-curtains",
+      "brand": "Casa Serena",
+      "name": "Sheer Linen Curtains",
+      "category": "Decor",
+      "builder": "curtains",
+      "description": "Pair of floor-length linen curtains on a slim metal rod.",
+      "price": 159,
+      "currency": "EUR",
+      "placement": "wall",
+      "sizes": [
+        { "name": "2 x 140 cm", "w": 2.8, "d": 0.12, "h": 2.6, "price": 159 },
+        { "name": "2 x 200 cm", "w": 4.0, "d": 0.12, "h": 2.6, "price": 219 }
+      ],
+      "colors": "fabric",
+      "materials": ["linen", "velvet", "fabric"],
+      "accentMaterials": ["metal", "brass"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "casa-serena-amphora-vase",
+      "brand": "Casa Serena",
+      "name": "Amphora Vase",
+      "category": "Decor",
+      "builder": "vase",
+      "description": "Hand-thrown stoneware vase with a satin glaze.",
+      "price": 89,
+      "currency": "EUR",
+      "placement": "surface",
+      "sizes": [
+        { "name": "Small", "w": 0.18, "d": 0.18, "h": 0.28, "price": 69 },
+        { "name": "Large", "w": 0.28, "d": 0.28, "h": 0.45, "price": 89 }
+      ],
+      "colors": "ceramic",
+      "materials": ["ceramic", "terracotta", "glass", "brass"],
+      "accentMaterials": ["ceramic"],
+      "accentColors": "ceramic"
+    },
+    {
+      "id": "verdant-fiddle-leaf",
+      "brand": "Verdant Studio",
+      "name": "Fiddle Leaf Fig",
+      "category": "Plants",
+      "builder": "plant",
+      "description": "Real-touch fiddle leaf fig in a ceramic planter.",
+      "price": 149,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "120 cm", "w": 0.6, "d": 0.6, "h": 1.2, "price": 149 },
+        { "name": "170 cm", "w": 0.75, "d": 0.75, "h": 1.7, "price": 229 }
+      ],
+      "colors": "ceramic",
+      "materials": ["ceramic", "terracotta", "rattan"],
+      "accentMaterials": ["ceramic"],
+      "accentColors": "ceramic"
+    },
+    {
+      "id": "verdant-snake-plant",
+      "brand": "Verdant Studio",
+      "name": "Snake Plant",
+      "category": "Plants",
+      "builder": "plant",
+      "style": "snake",
+      "description": "Architectural snake plant in a matte planter, thrives in low light.",
+      "price": 79,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "70 cm", "w": 0.35, "d": 0.35, "h": 0.7, "price": 79 },
+        { "name": "100 cm", "w": 0.42, "d": 0.42, "h": 1.0, "price": 119 }
+      ],
+      "colors": "ceramic",
+      "materials": ["ceramic", "terracotta", "rattan"],
+      "accentMaterials": ["ceramic"],
+      "accentColors": "ceramic"
+    },
+    {
+      "id": "verdant-olive-tree",
+      "brand": "Verdant Studio",
+      "name": "Olive Tree",
+      "category": "Plants",
+      "builder": "plant",
+      "style": "olive",
+      "description": "Mediterranean olive tree with silvery foliage in a terracotta pot.",
+      "price": 189,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "150 cm", "w": 0.7, "d": 0.7, "h": 1.5, "price": 189 },
+        { "name": "190 cm", "w": 0.85, "d": 0.85, "h": 1.9, "price": 279 }
+      ],
+      "colors": "ceramic",
+      "materials": ["terracotta", "ceramic", "rattan"],
+      "accentMaterials": ["ceramic"],
+      "accentColors": "ceramic"
+    }
+  ]
+}

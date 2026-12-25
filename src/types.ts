@@ -1,0 +1,212 @@
+/**
+ * Shared domain types for the interior design studio.
+ * Everything that is persisted (designs, catalog) is plain JSON-serialisable data.
+ */
+
+export type ProductCategory =
+  | 'Sofas'
+  | 'Chairs'
+  | 'Tables'
+  | 'Beds'
+  | 'Storage'
+  | 'Lighting'
+  | 'Rugs'
+  | 'Decor'
+  | 'Plants';
+
+export const PRODUCT_CATEGORIES: ProductCategory[] = [
+  'Sofas',
+  'Chairs',
+  'Tables',
+  'Beds',
+  'Storage',
+  'Lighting',
+  'Rugs',
+  'Decor',
+  'Plants',
+];
+
+/** Procedural geometry builders available for products without a glTF model. */
+export type BuilderKind =
+  | 'sofa'
+  | 'armchair'
+  | 'coffeeTable'
+  | 'diningTable'
+  | 'diningChair'
+  | 'sideTable'
+  | 'desk'
+  | 'bed'
+  | 'bookshelf'
+  | 'sideboard'
+  | 'floorLamp'
+  | 'pendantLamp'
+  | 'tableLamp'
+  | 'rug'
+  | 'plant'
+  | 'wallArt'
+  | 'mirror'
+  | 'curtains'
+  | 'vase';
+
+export const BUILDER_KINDS: BuilderKind[] = [
+  'sofa',
+  'armchair',
+  'coffeeTable',
+  'diningTable',
+  'diningChair',
+  'sideTable',
+  'desk',
+  'bed',
+  'bookshelf',
+  'sideboard',
+  'floorLamp',
+  'pendantLamp',
+  'tableLamp',
+  'rug',
+  'plant',
+  'wallArt',
+  'mirror',
+  'curtains',
+  'vase',
+];
+
+/** Physically based surface presets. */
+export type MaterialKind =
+  | 'fabric'
+  | 'linen'
+  | 'velvet'
+  | 'boucle'
+  | 'leather'
+  | 'wool'
+  | 'oak'
+  | 'walnut'
+  | 'ash'
+  | 'lacquer'
+  | 'marble'
+  | 'travertine'
+  | 'ceramic'
+  | 'terracotta'
+  | 'metal'
+  | 'brass'
+  | 'chrome'
+  | 'glass'
+  | 'rattan';
+
+export const MATERIAL_KINDS: MaterialKind[] = [
+  'fabric',
+  'linen',
+  'velvet',
+  'boucle',
+  'leather',
+  'wool',
+  'oak',
+  'walnut',
+  'ash',
+  'lacquer',
+  'marble',
+  'travertine',
+  'ceramic',
+  'terracotta',
+  'metal',
+  'brass',
+  'chrome',
+  'glass',
+  'rattan',
+];
+
+export type Placement = 'floor' | 'wall' | 'ceiling' | 'surface';
+
+export interface ColorOption {
+  name: string;
+  hex: string;
+}
+
+export interface SizeOption {
+  name: string;
+  /** Width along local X, metres. */
+  w: number;
+  /** Depth along local Z, metres. */
+  d: number;
+  /** Height along Y, metres. */
+  h: number;
+  /** Optional price override for this size. */
+  price?: number;
+}
+
+export interface Product {
+  id: string;
+  brand: string;
+  name: string;
+  category: ProductCategory;
+  builder: BuilderKind;
+  /** Optional builder style variant (e.g. "round", "snake"). */
+  style?: string;
+  description: string;
+  price: number;
+  currency: string;
+  /** Optional link to the product page of the manufacturer. */
+  url?: string;
+  /** Optional glTF/GLB model URL. When present it replaces the procedural builder. */
+  model?: string;
+  placement: Placement;
+  sizes: SizeOption[];
+  colors: ColorOption[];
+  materials: MaterialKind[];
+  accentMaterials: MaterialKind[];
+  accentColors: ColorOption[];
+}
+
+/** A product instance placed in the user's room. */
+export interface PlacedItem {
+  uid: string;
+  productId: string;
+  sizeIndex: number;
+  /** Free-form fine tuning multipliers on top of the chosen size. */
+  scale: [number, number, number];
+  color: string;
+  material: MaterialKind;
+  accentColor: string;
+  accentMaterial: MaterialKind;
+  position: [number, number, number];
+  rotationY: number;
+}
+
+export type WallFinish = 'paint' | 'plaster' | 'wallpaper' | 'brick' | 'panelling';
+export const WALL_FINISHES: WallFinish[] = ['paint', 'plaster', 'wallpaper', 'brick', 'panelling'];
+
+export type FloorKind = 'oakPlanks' | 'walnutPlanks' | 'chevron' | 'marble' | 'concrete' | 'tiles' | 'carpet';
+export const FLOOR_KINDS: FloorKind[] = ['oakPlanks', 'walnutPlanks', 'chevron', 'marble', 'concrete', 'tiles', 'carpet'];
+
+export interface WallConfig {
+  color: string;
+  finish: WallFinish;
+}
+
+export interface RoomConfig {
+  width: number;
+  depth: number;
+  height: number;
+  /** Walls in order: 0 = north (-Z), 1 = east (+X), 2 = south (+Z), 3 = west (-X). */
+  walls: [WallConfig, WallConfig, WallConfig, WallConfig];
+  floor: FloorKind;
+  floorTint: string;
+  ceilingColor: string;
+  trimColor: string;
+  /** Hour of day, 0..24. Drives the physical sun and sky. */
+  timeOfDay: number;
+  lightsOn: boolean;
+  /** Colour temperature of artificial lights, Kelvin. */
+  lightKelvin: number;
+  exposure: number;
+}
+
+export interface Design {
+  version: 1;
+  name: string;
+  room: RoomConfig;
+  items: PlacedItem[];
+}
+
+export type Selection = { kind: 'item'; uid: string } | { kind: 'wall'; index: number } | null;
+
+export const WALL_NAMES = ['North', 'East', 'South', 'West'] as const;
