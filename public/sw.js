@@ -1,9 +1,9 @@
-const CACHE = 'atelier-vr-v1';
+const CACHE = 'atelier-vr-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])).catch(() => undefined),
+    caches.open(CACHE).then((cache) => cache.addAll(['./manifest.webmanifest', './icon.svg'])).catch(() => undefined),
   );
 });
 
@@ -13,11 +13,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first so live updates always appear immediately, falling back to cache offline
+// Always fetch latest HTML/assets from network (bypassing HTTP cache on navigations)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const req = event.request.mode === 'navigate' ? new Request(event.request, { cache: 'no-store' }) : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((res) => {
         if (res.ok && event.request.url.startsWith(self.location.origin)) {
           const copy = res.clone();
