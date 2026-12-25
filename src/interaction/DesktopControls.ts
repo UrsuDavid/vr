@@ -926,6 +926,10 @@ export class DesktopControls {
       else this.enterFirstPersonVR(false);
       return;
     }
+    if (code === 'KeyG' && this.immersiveFps) {
+      this.toggleStereoPreview();
+      return;
+    }
     if (code === 'KeyT') {
       this.setTool(this.tool === 'teleport' ? 'select' : 'teleport');
       return;

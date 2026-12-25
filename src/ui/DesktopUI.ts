@@ -369,7 +369,7 @@ export class DesktopUI {
     const label = el(
       'span',
       { class: 'fp-hud-text' },
-      'First-Person VR · Mouse to look · WASD walk · Click item to inspect · Right-click teleport',
+      'First-Person VR · Mouse look · WASD walk · Click item to inspect · G: VR Stereo · Esc: Exit',
     );
     this.fpStereoBtn = el('button', { class: 'btn subtle', id: 'fp-stereo-btn', title: 'Toggle side-by-side 3D VR Goggles Stereo preview' }, 'VR Stereo: Off');
     this.fpStereoBtn.addEventListener('click', () => {
