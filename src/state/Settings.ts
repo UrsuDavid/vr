@@ -1,4 +1,5 @@
-import type { GraphicsQuality } from '../types';
+import type { GraphicsQuality, Product } from '../types';
+import { localPriceFor } from '../data/catalog';
 
 /**
  * Persistent user settings: Region (Country, Currency, Units), Language,
@@ -143,6 +144,27 @@ export class SettingsStore {
     } catch {
       return `${converted} ${info.currency}`;
     }
+  }
+
+  /** Formats an already-converted local currency amount (e.g. summed MDL total). */
+  formatLocalAmount(amount: number): string {
+    const info = this.getCountryInfo();
+    const rounded = Math.round(amount);
+    try {
+      return new Intl.NumberFormat(this.data.language, {
+        style: 'currency',
+        currency: info.currency,
+        maximumFractionDigits: 0,
+      }).format(rounded);
+    } catch {
+      return `${rounded} ${info.currency}`;
+    }
+  }
+
+  /** Formats a product's exact verified local store price (e.g. exact MDL in Moldova). */
+  formatProductPrice(product: Product, sizeIndex = 0): string {
+    const info = this.getCountryInfo();
+    return this.formatLocalAmount(localPriceFor(product, sizeIndex, info.code, info.rateFromEur));
   }
 
   /** Format a dimension in metres (e.g. room width or sofa width) using Metric or Imperial units. */

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { XRControllerModelFactory } from 'three/examples/jsm/webxr/XRControllerModelFactory.js';
 import type { StudioEngine } from '../engine/StudioEngine';
 import type { Store } from '../state/Store';
+import type { SettingsStore } from '../state/Settings';
 import { getProduct } from '../data/catalog';
 import { TeleportVisual } from './TeleportVisual';
 import { VRPanel } from '../ui/VRPanel';
@@ -50,8 +51,8 @@ export class VRControls {
   private snapTurnReady = true;
   private menuButtonHeld = false;
 
-  constructor(private readonly engine: StudioEngine, private readonly store: Store) {
-    this.panel = new VRPanel(store);
+  constructor(private readonly engine: StudioEngine, private readonly store: Store, settings: SettingsStore) {
+    this.panel = new VRPanel(store, settings);
     this.engine.scene.add(this.panel.root);
     this.engine.scene.add(this.teleportVisual.root);
 

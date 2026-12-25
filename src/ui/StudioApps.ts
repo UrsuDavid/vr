@@ -7,7 +7,7 @@ import {
   type Product,
   type ProductCategory,
 } from '../types';
-import { getProduct, priceFor, registerCustomProduct } from '../data/catalog';
+import { getProduct, localPriceFor, registerCustomProduct } from '../data/catalog';
 import type { Store } from '../state/Store';
 import type { SettingsStore } from '../state/Settings';
 import type { DesktopControls } from '../interaction/DesktopControls';
@@ -246,42 +246,48 @@ export class StudioApps {
   private renderBudget(parent: HTMLElement): void {
     const items = this.store.design.items;
     const country = this.settings.getCountryInfo();
-    let totalEur = 0;
+    let totalLocal = 0;
 
     const rows = items
       .map((it) => {
         const prod = getProduct(it.productId);
         if (!prod) return null;
-        const pEur = priceFor(prod, it.sizeIndex);
-        totalEur += pEur;
+        const pLocal = localPriceFor(prod, it.sizeIndex, country.code, country.rateFromEur);
+        totalLocal += pLocal;
         const sz = prod.sizes[it.sizeIndex] ?? prod.sizes[0];
         return {
           uid: it.uid,
-          brand: prod.brand,
+          brand: prod.store ?? prod.brand,
           name: prod.name,
           category: prod.category,
           material: it.material,
           color: it.color,
+          sku: prod.sku ?? '',
+          stockNote: prod.stockNote ?? '',
+          url: prod.url ?? '',
           dims: `${this.settings.formatCm(sz.w * it.scale[0])} × ${this.settings.formatCm(sz.d * it.scale[2])} × ${this.settings.formatCm(sz.h * it.scale[1])}`,
-          priceEur: pEur,
+          priceLocal: pLocal,
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     const exportCsvBtn = el('button', { class: 'btn subtle', id: 'budget-export-csv' }, 'Export CSV');
     exportCsvBtn.addEventListener('click', () => {
-      const header = ['Brand', 'Product', 'Category', 'Material', 'Color', 'Dimensions', `Price (${country.currency})`];
+      const header = ['Store / Brand', 'Product', 'SKU', 'Availability', 'Category', 'Material', 'Color', 'Dimensions', `Price (${country.currency})`, 'Store URL'];
       const lines = [
         header.join(','),
         ...rows.map((r) =>
           [
             `"${r.brand}"`,
             `"${r.name}"`,
+            `"${r.sku}"`,
+            `"${r.stockNote}"`,
             `"${r.category}"`,
             `"${r.material}"`,
             `"${r.color}"`,
             `"${r.dims}"`,
-            Math.round(r.priceEur * country.rateFromEur),
+            Math.round(r.priceLocal),
+            `"${r.url}"`,
           ].join(','),
         ),
       ];
@@ -303,12 +309,12 @@ export class StudioApps {
           'div',
           {},
           el('h2', { class: 'menu-section-h' }, `${this.store.design.name} — Bill of Materials`),
-          el('p', { class: 'menu-section-p' }, `${rows.length} products · Estimated total in ${country.name} (${country.currency})`),
+          el('p', { class: 'menu-section-p' }, `${rows.length} products · Verified store prices in ${country.name} (${country.currency})`),
         ),
         el(
           'div',
           { style: 'display:flex;align-items:center;gap:12px;' },
-          el('div', { class: 'budget-total' }, this.settings.formatPrice(totalEur)),
+          el('div', { class: 'budget-total' }, this.settings.formatLocalAmount(totalLocal)),
           exportCsvBtn,
         ),
       ),
@@ -326,6 +332,9 @@ export class StudioApps {
       dot.style.width = '14px';
       dot.style.height = '14px';
 
+      const subParts = [r.category, r.material, r.dims];
+      if (r.stockNote) subParts.push(r.stockNote);
+
       const line = el(
         'div',
         { class: 'budget-row' },
@@ -334,9 +343,9 @@ export class StudioApps {
           'div',
           { class: 'placed-info' },
           el('div', { class: 'placed-title' }, `${r.brand} — ${r.name}`),
-          el('div', { class: 'placed-sub' }, `${r.category} · ${r.material} · ${r.dims}`),
+          el('div', { class: 'placed-sub' }, subParts.join(' · ')),
         ),
-        el('div', { class: 'product-price' }, this.settings.formatPrice(r.priceEur)),
+        el('div', { class: 'product-price' }, this.settings.formatLocalAmount(r.priceLocal)),
       );
       line.addEventListener('click', () => {
         this.store.setSelection({ kind: 'item', uid: r.uid });

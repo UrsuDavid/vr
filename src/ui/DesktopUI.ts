@@ -4,6 +4,7 @@ import {
   PRODUCT_CATEGORIES,
   WALL_FINISHES,
   WALL_NAMES,
+  type AvailabilityStatus,
   type FloorKind,
   type GraphicsQuality,
   type MaterialKind,
@@ -11,9 +12,9 @@ import {
   type ProductCategory,
   type WallFinish,
 } from '../types';
-import { getAllBrands, getProduct, priceFor, PRODUCTS } from '../data/catalog';
+import { getBrandsForCountry, getProduct, getProductsForCountry, localPriceFor } from '../data/catalog';
 import { PRESETS, type Store } from '../state/Store';
-import type { SettingsStore } from '../state/Settings';
+import { COUNTRIES, type CountryCode, type SettingsStore } from '../state/Settings';
 import { tr } from '../state/i18n';
 import type { StudioEngine } from '../engine/StudioEngine';
 import type { DesktopControls, ViewPresetId } from '../interaction/DesktopControls';
@@ -542,7 +543,56 @@ export class DesktopUI {
     this.leftBody.scrollTop = prevScroll;
   }
 
+  private availabilityBadge(status?: AvailabilityStatus, note?: string): HTMLElement | null {
+    if (!status) return null;
+    const map: Record<AvailabilityStatus, string> = {
+      in_stock: 'In Stock',
+      in_store_only: 'In Store',
+      made_to_order: 'Made to Order',
+      low_stock: 'Low Stock',
+    };
+    const badge = el('span', { class: `avail-badge ${status}`, title: note || map[status] }, `● ${map[status]}`);
+    return badge;
+  }
+
   private renderCatalogTab(): void {
+    const countryInfo = this.settings.getCountryInfo();
+    const countryProducts = getProductsForCountry(countryInfo.code);
+    const countryBrands = getBrandsForCountry(countryInfo.code);
+    if (this.brandFilter !== 'All' && !countryBrands.includes(this.brandFilter)) {
+      this.brandFilter = 'All';
+    }
+
+    // Active country store banner with quick country switcher
+    const countrySelect = el('select', {
+      class: 'country-inline-select',
+      id: 'catalog-country',
+      'aria-label': 'Active store country',
+    });
+    for (const c of COUNTRIES) {
+      const opt = el('option', { value: c.code }, `${c.name} (${c.currency})`);
+      if (c.code === countryInfo.code) opt.selected = true;
+      countrySelect.append(opt);
+    }
+    countrySelect.addEventListener('change', () => {
+      this.brandFilter = 'All';
+      this.settings.setCountry(countrySelect.value as CountryCode);
+      const next = this.settings.getCountryInfo();
+      const count = getProductsForCountry(next.code).length;
+      this.toast(`Store region: ${next.name} (${count} local products)`);
+    });
+
+    const storeBanner = el(
+      'div',
+      { class: 'country-store-bar', id: 'country-store-bar' },
+      el(
+        'div',
+        { class: 'country-store-meta' },
+        el('span', { class: 'country-store-label' }, `${countryProducts.length} local store products`),
+      ),
+      countrySelect,
+    );
+
     const search = el('input', {
       type: 'search',
       class: 'search-input',
@@ -557,7 +607,7 @@ export class DesktopUI {
 
     const brandSelect = el('select', { class: 'select-input', id: 'catalog-brand', 'aria-label': 'Filter by brand' });
     brandSelect.append(el('option', { value: 'All' }, this.t('allBrands')));
-    for (const b of getAllBrands()) {
+    for (const b of countryBrands) {
       const opt = el('option', { value: b }, b);
       if (this.brandFilter === b) opt.selected = true;
       brandSelect.append(opt);
@@ -592,15 +642,21 @@ export class DesktopUI {
     const renderGrid = () => {
       list.innerHTML = '';
       const q = this.searchQuery.trim().toLowerCase();
-      const filtered = PRODUCTS.filter((p) => {
+      const filtered = countryProducts.filter((p) => {
         if (this.category !== 'All' && p.category !== this.category) return false;
         if (this.brandFilter !== 'All' && p.brand !== this.brandFilter) return false;
-        if (q && !`${p.brand} ${p.name} ${p.category} ${p.description} ${p.materials.join(' ')}`.toLowerCase().includes(q)) return false;
+        if (
+          q &&
+          !`${p.brand} ${p.store ?? ''} ${p.name} ${p.category} ${p.description} ${p.sku ?? ''} ${p.materials.join(' ')}`
+            .toLowerCase()
+            .includes(q)
+        )
+          return false;
         return true;
       });
 
       if (filtered.length === 0) {
-        list.append(el('div', { class: 'empty-hint' }, 'No products match your filters.'));
+        list.append(el('div', { class: 'empty-hint' }, `No ${countryInfo.name} products match your filters.`));
         return;
       }
 
@@ -611,6 +667,7 @@ export class DesktopUI {
 
     renderGrid();
     this.leftBody.append(
+      storeBanner,
       el('div', { class: 'row-btns' }, addCustomBtn, budgetBtn),
       el('div', { class: 'filter-row' }, search, brandSelect),
       catWrap,
@@ -628,15 +685,16 @@ export class DesktopUI {
 
     const sz = prod.sizes[0];
     const dims = `${this.settings.formatCm(sz.w)}×${this.settings.formatCm(sz.d)}`;
+    const badge = this.availabilityBadge(prod.availability, prod.stockNote);
 
-    const card = el(
-      'button',
-      { class: 'product-card', 'data-product-id': prod.id },
+    const body = el(
+      'div',
+      { class: 'product-card-body' },
       el(
         'div',
         { class: 'product-card-top' },
-        el('span', { class: 'product-brand' }, prod.brand),
-        el('span', { class: 'product-price' }, this.settings.formatPrice(prod.price)),
+        el('span', { class: 'product-brand' }, prod.store ?? prod.brand),
+        el('span', { class: 'product-price' }, this.settings.formatProductPrice(prod, 0)),
       ),
       el(
         'div',
@@ -644,8 +702,31 @@ export class DesktopUI {
         el('div', { class: 'product-name' }, prod.name),
         el('span', { class: 'add-pill' }, this.t('place')),
       ),
-      el('div', { class: 'product-meta' }, el('span', {}, `${dims} · ${prod.materials[0]}`), dots),
+      el(
+        'div',
+        { class: 'product-meta' },
+        el('span', { class: 'product-meta-left' }, ...(badge ? [badge, ` · ${dims}`] : [`${dims} · ${prod.materials[0]}`])),
+        dots,
+      ),
     );
+
+    const children: Array<Node | string> = [];
+    if (prod.image) {
+      const img = el('img', {
+        class: 'product-thumb',
+        src: prod.image,
+        alt: `${prod.brand} ${prod.name}`,
+        loading: 'lazy',
+        referrerpolicy: 'no-referrer',
+      });
+      img.addEventListener('error', () => {
+        img.style.display = 'none';
+      });
+      children.push(img);
+    }
+    children.push(body);
+
+    const card = el('button', { class: 'product-card', 'data-product-id': prod.id }, el('div', { class: 'product-card-row' }, ...children));
 
     card.addEventListener('click', () => {
       const spawn = this.controls.getSpawnPoint(prod.placement, prod.category === 'Outdoor');
@@ -657,17 +738,18 @@ export class DesktopUI {
 
   private renderPlacedListTab(): void {
     const items = this.store.design.items;
-    let totalEur = 0;
+    const country = this.settings.getCountryInfo();
+    let totalLocal = 0;
     for (const it of items) {
       const prod = getProduct(it.productId);
-      if (prod) totalEur += priceFor(prod, it.sizeIndex);
+      if (prod) totalLocal += localPriceFor(prod, it.sizeIndex, country.code, country.rateFromEur);
     }
 
     const summaryBar = el(
       'div',
       { class: 'summary-bar', style: 'cursor:pointer', title: 'Open full Shopping List & CSV export' },
-      el('span', { class: 'summary-label' }, `${items.length} · ${this.settings.getCountryInfo().currency} · List ↗`),
-      el('span', { class: 'summary-total' }, this.settings.formatPrice(totalEur)),
+      el('span', { class: 'summary-label' }, `${items.length} · ${country.currency} · List ↗`),
+      el('span', { class: 'summary-total' }, this.settings.formatLocalAmount(totalLocal)),
     );
     summaryBar.addEventListener('click', () => this.studioApps.open('budget'));
     this.leftBody.append(summaryBar);
@@ -705,7 +787,7 @@ export class DesktopUI {
           el(
             'div',
             { class: 'placed-sub' },
-            `${prod.brand} · ${prod.sizes[it.sizeIndex]?.name ?? ''} · ${this.settings.formatPrice(priceFor(prod, it.sizeIndex))}`,
+            `${prod.store ?? prod.brand} · ${prod.sizes[it.sizeIndex]?.name ?? ''} · ${this.settings.formatProductPrice(prod, it.sizeIndex)}`,
           ),
         ),
         delBtn,
@@ -744,24 +826,59 @@ export class DesktopUI {
 
     const baseSize = prod.sizes[item.sizeIndex] ?? prod.sizes[0];
     const avgScale = Number(((item.scale[0] + item.scale[1] + item.scale[2]) / 3).toFixed(2));
+    const badge = this.availabilityBadge(prod.availability, prod.stockNote);
 
-    this.rightBody.append(
+    const headerChildren: Array<Node | string> = [];
+    if (prod.image) {
+      const photo = el('img', {
+        class: 'inspector-photo',
+        src: prod.image,
+        alt: `${prod.brand} ${prod.name}`,
+        loading: 'lazy',
+        referrerpolicy: 'no-referrer',
+      });
+      photo.addEventListener('error', () => {
+        photo.style.display = 'none';
+      });
+      headerChildren.push(photo);
+    }
+
+    headerChildren.push(
       el(
         'div',
-        { class: 'section' },
-        el(
-          'div',
-          { class: 'item-header' },
-          el(
-            'div',
-            { class: 'item-header-top' },
-            el('span', { class: 'product-brand' }, prod.brand),
-            el('span', { class: 'product-price' }, this.settings.formatPrice(priceFor(prod, item.sizeIndex))),
-          ),
-          el('h2', { class: 'item-title' }, prod.name),
-          el('p', { class: 'item-desc' }, prod.description),
-        ),
+        { class: 'item-header-top' },
+        el('span', { class: 'product-brand' }, prod.store ?? prod.brand),
+        el('span', { class: 'product-price' }, this.settings.formatProductPrice(prod, item.sizeIndex)),
       ),
+      el('h2', { class: 'item-title' }, prod.name),
+      el('p', { class: 'item-desc' }, prod.description),
+    );
+
+    if (badge || prod.stockNote || prod.sku) {
+      const stockRow = el('div', { class: 'inspector-stock-row' });
+      if (badge) stockRow.append(badge);
+      if (prod.stockNote) stockRow.append(el('span', { class: 'stock-note' }, prod.stockNote));
+      if (prod.sku) stockRow.append(el('span', { class: 'sku-tag' }, `SKU ${prod.sku}`));
+      headerChildren.push(stockRow);
+    }
+
+    if (prod.url) {
+      headerChildren.push(
+        el(
+          'a',
+          {
+            class: 'btn subtle store-link-btn',
+            href: prod.url,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+          `View on ${prod.store ?? prod.brand} ↗`,
+        ),
+      );
+    }
+
+    this.rightBody.append(
+      el('div', { class: 'section' }, el('div', { class: 'item-header' }, ...headerChildren)),
     );
 
     const resetScaleBtn = el('button', { class: 'chip', style: 'font-size:10px;padding:2px 7px;' }, this.t('reset11'));

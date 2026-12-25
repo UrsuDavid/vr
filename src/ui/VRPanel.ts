@@ -8,8 +8,9 @@ import {
   type Product,
   type ProductCategory,
 } from '../types';
-import { formatPrice, getProduct, priceFor, PRODUCTS } from '../data/catalog';
+import { getProduct, getProductsForCountry } from '../data/catalog';
 import { PRESETS, type Store } from '../state/Store';
+import type { SettingsStore } from '../state/Settings';
 
 /**
  * Interactive 3D diegetic tablet panel rendered inside WebXR VR sessions.
@@ -74,7 +75,7 @@ export class VRPanel {
   private wallTarget: number | 'all' = 0;
   private spawnCallback: ((product: Product) => void) | null = null;
 
-  constructor(private readonly store: Store) {
+  constructor(private readonly store: Store, private readonly settings: SettingsStore) {
     this.root.name = 'VRPanel';
     this.root.visible = false;
 
@@ -118,6 +119,10 @@ export class VRPanel {
           this.tab = 'room';
         }
       }
+      if (this.root.visible) this.render();
+    });
+
+    this.settings.subscribe(() => {
       if (this.root.visible) this.render();
     });
 
@@ -310,11 +315,21 @@ export class VRPanel {
       cx += catW + 6;
     }
 
-    const items = PRODUCTS.filter((p) => p.category === this.category);
+    const countryProducts = getProductsForCountry(this.settings.data.country);
+    const items = countryProducts.filter((p) => p.category === this.category);
     const cols = 3;
     const cardW = 310;
     const cardH = 114;
     const gap = 22;
+
+    if (items.length === 0) {
+      const ctx = this.ctx;
+      ctx.fillStyle = '#c5bdb0';
+      ctx.font = '500 20px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`No ${this.category} in ${this.settings.getCountryInfo().name} stores yet.`, W / 2, 310);
+      return;
+    }
 
     items.slice(0, 12).forEach((prod, idx) => {
       const col = idx % cols;
@@ -333,7 +348,7 @@ export class VRPanel {
           else this.store.addProduct(prod);
           this.tab = 'item';
         },
-        { sublabel: `${prod.brand}  •  ${formatPrice(prod.price, prod.currency)}`, fontSize: 19 },
+        { sublabel: `${prod.store ?? prod.brand}  •  ${this.settings.formatProductPrice(prod, 0)}`, fontSize: 19 },
       );
 
       // Mini colour dots on card
@@ -366,12 +381,12 @@ export class VRPanel {
     ctx.fillStyle = '#f3ede3';
     ctx.font = '700 24px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`${prod.brand} — ${prod.name}`, 28, 112);
+    ctx.fillText(`${prod.store ?? prod.brand} — ${prod.name}`, 28, 112);
 
     ctx.fillStyle = '#d4a35c';
     ctx.font = '600 20px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(formatPrice(priceFor(prod, item.sizeIndex), prod.currency), W - 28, 112);
+    ctx.fillText(this.settings.formatProductPrice(prod, item.sizeIndex), W - 28, 112);
 
     // Sizes
     this.sectionLabel('SIZE & SCALE', 28, 152);

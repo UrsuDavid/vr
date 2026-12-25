@@ -155,18 +155,34 @@ export interface SizeOption {
   price?: number;
 }
 
+export type AvailabilityStatus = 'in_stock' | 'in_store_only' | 'made_to_order' | 'low_stock';
+
 export interface Product {
   id: string;
   brand: string;
+  /** Local retailer / shop name (e.g. "JYSK Moldova", "TANDEM Chișinău", "IKEA"). */
+  store?: string;
   name: string;
   category: ProductCategory;
   builder: BuilderKind;
-  /** Optional builder style variant (e.g. "round", "snake"). */
+  /** Optional builder style variant (e.g. "round", "snake", "arch"). */
   style?: string;
   description: string;
   price: number;
   currency: string;
-  /** Optional link to the product page of the manufacturer. */
+  /** Country codes where this product is actually sold (e.g. ["MD"], ["MD","RO"]). Empty/omitted = custom user product available everywhere. */
+  countries?: string[];
+  /** Exact store prices in local currency by country code (e.g. { "MD": 5000 }). */
+  localPrices?: Record<string, number>;
+  /** Stock / availability status verified from the store. */
+  availability?: AvailabilityStatus;
+  /** Human-readable stock detail (e.g. "În stoc · Livrare & Chișinău"). */
+  stockNote?: string;
+  /** Store article / SKU code. */
+  sku?: string;
+  /** Official store product photo URL. */
+  image?: string;
+  /** Direct link to the product page on the retailer's website. */
   url?: string;
   /** Optional glTF/GLB model URL. When present it replaces the procedural builder. */
   model?: string;

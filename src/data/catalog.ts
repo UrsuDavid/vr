@@ -3,6 +3,7 @@ import {
   BUILDER_KINDS,
   MATERIAL_KINDS,
   PRODUCT_CATEGORIES,
+  type AvailabilityStatus,
   type BuilderKind,
   type ColorOption,
   type MaterialKind,
@@ -13,14 +14,10 @@ import {
 } from '../types';
 
 /**
- * Loads and validates the product catalog.
- *
- * The JSON format is intentionally simple so real manufacturer feeds can be
- * converted into it. `colors` / `accentColors` may either be an inline array of
- * `{ name, hex }` or the name of a shared palette declared under `palettes`.
- * A product may reference a glTF/GLB file through `model`; it is scaled to the
- * selected size and recoloured using mesh/material names that contain
- * "primary" or "accent".
+ * Runtime-validated, country-aware product catalog loader.
+ * Filters strictly by the user's selected country so e.g. choosing Moldova (MD)
+ * only shows real products available in Moldovan stores (JYSK Moldova, TANDEM
+ * Chișinău, Confort Moldova, Ambianța Moldova), plus any custom user-created items.
  */
 
 class CatalogError extends Error {}
@@ -90,6 +87,7 @@ function parseSizes(v: unknown, ctx: string): SizeOption[] {
 }
 
 const PLACEMENTS: Placement[] = ['floor', 'wall', 'ceiling', 'surface'];
+const AVAIL: AvailabilityStatus[] = ['in_stock', 'in_store_only', 'made_to_order', 'low_stock'];
 
 export function parseCatalog(data: unknown): Product[] {
   if (!isObject(data)) throw new CatalogError('catalog: root must be an object');
@@ -113,6 +111,7 @@ export function parseCatalog(data: unknown): Product[] {
     if (!(BUILDER_KINDS as string[]).includes(builder)) throw new CatalogError(`${id}: unknown builder "${builder}"`);
     const placement = str(p, 'placement', ctx) as string;
     if (!(PLACEMENTS as string[]).includes(placement)) throw new CatalogError(`${id}: unknown placement "${placement}"`);
+
     const product: Product = {
       id,
       brand: str(p, 'brand', id) as string,
@@ -129,12 +128,37 @@ export function parseCatalog(data: unknown): Product[] {
       accentMaterials: parseMaterials(p.accentMaterials, `${id}.accentMaterials`),
       accentColors: parseColors(p.accentColors, palettes, `${id}.accentColors`),
     };
+
     const style = str(p, 'style', id, true);
     if (style) product.style = style;
+    const store = str(p, 'store', id, true);
+    if (store) product.store = store;
     const url = str(p, 'url', id, true);
     if (url) product.url = url;
+    const image = str(p, 'image', id, true);
+    if (image) product.image = image;
+    const sku = str(p, 'sku', id, true);
+    if (sku) product.sku = sku;
+    const stockNote = str(p, 'stockNote', id, true);
+    if (stockNote) product.stockNote = stockNote;
     const model = str(p, 'model', id, true);
     if (model) product.model = model;
+
+    const availability = str(p, 'availability', id, true);
+    if (availability && (AVAIL as string[]).includes(availability)) {
+      product.availability = availability as AvailabilityStatus;
+    }
+    if (Array.isArray(p.countries)) {
+      product.countries = p.countries.filter((c): c is string => typeof c === 'string');
+    }
+    if (isObject(p.localPrices)) {
+      const lp: Record<string, number> = {};
+      for (const [k, v] of Object.entries(p.localPrices)) {
+        if (typeof v === 'number' && Number.isFinite(v)) lp[k] = v;
+      }
+      product.localPrices = lp;
+    }
+
     return product;
   });
 }
@@ -147,7 +171,11 @@ export function getProduct(id: string): Product | undefined {
   return byId.get(id);
 }
 
-/** Register a user-created custom product or uploaded glTF/GLB model at runtime. */
+/** Return ONLY products verified as available in `countryCode` (plus user-created custom products). */
+export function getProductsForCountry(countryCode: string): Product[] {
+  return PRODUCTS.filter((p) => !p.countries || p.countries.length === 0 || p.countries.includes(countryCode));
+}
+
 export function registerCustomProduct(product: Product): Product {
   if (!byId.has(product.id)) {
     PRODUCTS.unshift(product);
@@ -156,8 +184,8 @@ export function registerCustomProduct(product: Product): Product {
   return product;
 }
 
-export function getAllBrands(): string[] {
-  return Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort();
+export function getBrandsForCountry(countryCode: string): string[] {
+  return Array.from(new Set(getProductsForCountry(countryCode).map((p) => p.brand))).sort();
 }
 
 export function formatPrice(value: number, currency: string): string {
@@ -170,4 +198,17 @@ export function formatPrice(value: number, currency: string): string {
 
 export function priceFor(product: Product, sizeIndex: number): number {
   return product.sizes[sizeIndex]?.price ?? product.price;
+}
+
+/**
+ * Exact local price for a product in a given country, honoring verified store
+ * `localPrices` (e.g. exact MDL prices on jysk.md / confort.md) when present.
+ */
+export function localPriceFor(product: Product, sizeIndex: number, countryCode: string, rateFromEur: number): number {
+  const baseLocal = product.localPrices?.[countryCode];
+  if (baseLocal !== undefined) {
+    const ratio = (product.sizes[sizeIndex]?.price ?? product.price) / Math.max(1, product.price);
+    return Math.round(baseLocal * ratio);
+  }
+  return Math.round(priceFor(product, sizeIndex) * rateFromEur);
 }

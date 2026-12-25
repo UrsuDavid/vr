@@ -17,7 +17,7 @@ const store = new Store();
 const settings = new SettingsStore();
 const engine = new StudioEngine(viewport, store, settings);
 const desktopControls = new DesktopControls(engine, store);
-const vrControls = new VRControls(engine, store);
+const vrControls = new VRControls(engine, store, settings);
 const ui = new DesktopUI(uiRoot, store, settings, engine, desktopControls);
 
 declare global {
