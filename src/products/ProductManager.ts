@@ -36,8 +36,11 @@ export class ProductManager {
   private readonly selectionBox: THREE.LineSegments;
   private readonly selectionFloorRing: THREE.Mesh;
 
+  private readonly contactShadowMat: THREE.MeshBasicMaterial;
+
   constructor() {
     this.root.name = 'PlacedProducts';
+    this.contactShadowMat = this.createContactShadowMaterial();
 
     // Architectural selection outline + floor footprint indicator
     this.selectionHelper = new THREE.Group();
@@ -70,6 +73,43 @@ export class ProductManager {
     this.selectionHelper.add(this.selectionFloorRing);
 
     this.root.add(this.selectionHelper);
+  }
+
+  private createContactShadowMaterial(): THREE.MeshBasicMaterial {
+    const size = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.12, size / 2, size / 2, size * 0.49);
+      grad.addColorStop(0, 'rgba(15, 12, 9, 0.42)');
+      grad.addColorStop(0.55, 'rgba(15, 12, 9, 0.18)');
+      grad.addColorStop(1, 'rgba(15, 12, 9, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+  }
+
+  private addContactShadow(parent: THREE.Group, product: Product, w: number, d: number): void {
+    if (product.placement !== 'floor' || product.builder === 'rug') return;
+    const pad = 1.24;
+    const geo = new THREE.PlaneGeometry(w * pad, d * pad);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, this.contactShadowMat);
+    mesh.position.y = 0.003;
+    mesh.raycast = () => {};
+    mesh.renderOrder = 1;
+    parent.add(mesh);
   }
 
   /** Reconcile 3D objects against the current items list. */
@@ -189,6 +229,7 @@ export class ProductManager {
     });
     this.tagSelectable(built, entry.uid, product);
     entry.group.add(built);
+    this.addContactShadow(entry.group, product, w, d);
     entry.localBox.setFromObject(built);
   }
 
@@ -315,7 +356,15 @@ export class ProductManager {
     for (const entry of this.entries.values()) {
       if (entry.uid === excludeUid) continue;
       const b = entry.product.builder;
-      if (b !== 'coffeeTable' && b !== 'diningTable' && b !== 'sideTable' && b !== 'desk' && b !== 'sideboard') {
+      if (
+        b !== 'coffeeTable' &&
+        b !== 'diningTable' &&
+        b !== 'sideTable' &&
+        b !== 'consoleTable' &&
+        b !== 'desk' &&
+        b !== 'sideboard' &&
+        b !== 'fireplace'
+      ) {
         continue;
       }
       entry.group.updateMatrixWorld(true);

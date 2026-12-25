@@ -1,5 +1,6 @@
 import './styles.css';
 import { Store } from './state/Store';
+import { SettingsStore } from './state/Settings';
 import { StudioEngine } from './engine/StudioEngine';
 import { DesktopControls } from './interaction/DesktopControls';
 import { VRControls } from './interaction/VRControls';
@@ -13,16 +14,17 @@ if (!viewport || !uiRoot) {
 }
 
 const store = new Store();
-const engine = new StudioEngine(viewport, store);
+const settings = new SettingsStore();
+const engine = new StudioEngine(viewport, store, settings);
 const desktopControls = new DesktopControls(engine, store);
 const vrControls = new VRControls(engine, store);
-const ui = new DesktopUI(uiRoot, store, engine, desktopControls);
+const ui = new DesktopUI(uiRoot, store, settings, engine, desktopControls);
 
-// Expose a lightweight global handle for debugging & automated verification
 declare global {
   interface Window {
     __studio?: {
       store: Store;
+      settings: SettingsStore;
       engine: StudioEngine;
       desktopControls: DesktopControls;
       vrControls: VRControls;
@@ -31,4 +33,4 @@ declare global {
   }
 }
 
-window.__studio = { store, engine, desktopControls, vrControls, ui };
+window.__studio = { store, settings, engine, desktopControls, vrControls, ui };

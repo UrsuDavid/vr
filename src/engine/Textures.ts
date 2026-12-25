@@ -227,9 +227,7 @@ function woodGrain(along: number, across: number, seed: number): number {
 }
 
 function woodSet(tone: WoodTone, seed: number): TextureSet {
-  // A 1m x 1m tile of continuous grain (wrap-safe because the grain function is
-  // sampled from periodic noise along both axes).
-  return raster({ size: 512, tile: 1, normalStrength: 1.2 }, (u, v, px) => {
+  return raster({ size: 256, tile: 1, normalStrength: 1.2 }, (u, v, px) => {
     const warp = fbm(u, v, 2, 2, 3, seed) * 0.08;
     const rings = fract(v * 26 + warp * 30 + fbm(u, v, 3, 1, 2, seed + 4) * 1.5);
     const ring = Math.pow(Math.abs(rings * 2 - 1), 5);
@@ -243,11 +241,11 @@ function woodSet(tone: WoodTone, seed: number): TextureSet {
 }
 
 function planksSet(tone: WoodTone, seed: number): TextureSet {
-  const span = 2.4; // metres per tile
-  const rows = 12; // 0.2m wide planks
+  const span = 2.4;
+  const rows = 12;
   const plankLen = 1.2;
   const gap = 0.0025;
-  return raster({ size: 1024, tile: span, normalStrength: 2.2 }, (u, v, px) => {
+  return raster({ size: 512, tile: span, normalStrength: 2.0 }, (u, v, px) => {
     const row = Math.floor(v * rows);
     const across = fract(v * rows) * (span / rows);
     const offset = hash1(row, seed) * span;
@@ -278,10 +276,10 @@ function planksSet(tone: WoodTone, seed: number): TextureSet {
 
 function chevronSet(tone: WoodTone, seed: number): TextureSet {
   const span = 1.2;
-  const stripW = 0.15; // 8 strips per tile
-  const plankL = 0.6; // slanted length unit
+  const stripW = 0.15;
+  const plankL = 0.6;
   const gap = 0.0022;
-  return raster({ size: 1024, tile: span, normalStrength: 2.2 }, (u, v, px) => {
+  return raster({ size: 512, tile: span, normalStrength: 2.0 }, (u, v, px) => {
     const x = u * span;
     const y = v * span;
     const strip = Math.floor(x / stripW);
@@ -358,7 +356,7 @@ function boucleSet(seed: number): TextureSet {
 }
 
 function leatherSet(seed: number): TextureSet {
-  return raster({ size: 512, tile: 0.2, normalStrength: 2.4 }, (u, v, px) => {
+  return raster({ size: 256, tile: 0.2, normalStrength: 2.2 }, (u, v, px) => {
     const n = fbm(u, v, 24, 24, 4, seed);
     const ridge = 1 - Math.abs(n * 2 - 1);
     const crease = Math.pow(ridge, 6);
@@ -405,13 +403,13 @@ function rattanSet(seed: number): TextureSet {
 // ---------------------------------------------------------------------------
 
 function marbleSet(seed: number): TextureSet {
-  return raster({ size: 1024, tile: 1.2, normalStrength: 0.4 }, (u, v, px) => {
-    const t = fbm(u, v, 3, 3, 6, seed);
-    const t2 = fbm(u, v, 6, 6, 5, seed + 11);
+  return raster({ size: 512, tile: 1.2, normalStrength: 0.4 }, (u, v, px) => {
+    const t = fbm(u, v, 3, 3, 5, seed);
+    const t2 = fbm(u, v, 6, 6, 4, seed + 11);
     const vein = Math.abs(Math.sin((u * 2 + v * 1 + t * 3.2) * Math.PI * 2));
     const vein2 = Math.abs(Math.sin((u * 1 - v * 3 + t2 * 4) * Math.PI * 2));
     const dark = Math.pow(1 - vein, 14) * 0.55 + Math.pow(1 - vein2, 30) * 0.3;
-    const cloud = fbm(u, v, 4, 4, 4, seed + 3) * 0.06;
+    const cloud = fbm(u, v, 4, 4, 3, seed + 3) * 0.06;
     setMix(px, [0.95, 0.945, 0.935], [0.46, 0.47, 0.5], clamp01(dark + cloud));
     px.h = 1 - dark * 0.3;
     px.rough = 0.1 + dark * 0.12;
@@ -419,7 +417,7 @@ function marbleSet(seed: number): TextureSet {
 }
 
 function travertineSet(seed: number): TextureSet {
-  return raster({ size: 512, tile: 0.8, normalStrength: 2 }, (u, v, px) => {
+  return raster({ size: 256, tile: 0.8, normalStrength: 2 }, (u, v, px) => {
     const band = fbm(u, v, 2, 14, 4, seed);
     const pits = valueNoise(u * 64, v * 96, 64, 96, seed + 4);
     const pit = pits > 0.9 ? (pits - 0.9) * 10 : 0;
@@ -451,8 +449,8 @@ function brushedMetalSet(seed: number): TextureSet {
 }
 
 function concreteSet(seed: number): TextureSet {
-  return raster({ size: 512, tile: 2, normalStrength: 1 }, (u, v, px) => {
-    const n = fbm(u, v, 4, 4, 6, seed);
+  return raster({ size: 256, tile: 2, normalStrength: 1 }, (u, v, px) => {
+    const n = fbm(u, v, 4, 4, 5, seed);
     const blot = fbm(u, v, 2, 2, 3, seed + 6);
     const s = valueNoise(u * 256, v * 256, 256, 256, seed + 3);
     const g = 0.6 + n * 0.14 + blot * 0.08 - (s > 0.93 ? 0.12 : 0);
@@ -466,9 +464,9 @@ function concreteSet(seed: number): TextureSet {
 
 function tilesSet(seed: number): TextureSet {
   const span = 1.2;
-  const count = 2; // 60x60 cm porcelain
+  const count = 2;
   const grout = 0.003;
-  return raster({ size: 1024, tile: span, normalStrength: 2 }, (u, v, px) => {
+  return raster({ size: 512, tile: span, normalStrength: 2 }, (u, v, px) => {
     const tx = u * count;
     const ty = v * count;
     const id = Math.floor(tx) + Math.floor(ty) * 7;
@@ -505,8 +503,8 @@ function paintSet(seed: number): TextureSet {
 }
 
 function plasterSet(seed: number): TextureSet {
-  return raster({ size: 512, tile: 2.2, normalStrength: 1.2 }, (u, v, px) => {
-    const cloud = fbm(u, v, 3, 3, 6, seed);
+  return raster({ size: 256, tile: 2.2, normalStrength: 1.2 }, (u, v, px) => {
+    const cloud = fbm(u, v, 3, 3, 5, seed);
     const trowel = fbm(u, v, 10, 6, 3, seed + 4);
     setGrey(px, 0.84 + cloud * 0.16);
     px.h = cloud * 0.6 + trowel * 0.4;
@@ -515,11 +513,11 @@ function plasterSet(seed: number): TextureSet {
 }
 
 function wallpaperSet(seed: number): TextureSet {
-  return raster({ size: 512, tile: 0.64, normalStrength: 0.8 }, (u, v, px) => {
+  return raster({ size: 256, tile: 0.64, normalStrength: 0.8 }, (u, v, px) => {
     const stripes = 8;
     const s = fract(u * stripes);
     const band = s < 0.5 ? 1 : 0.9;
-    const pin = Math.abs(s - 0.5) < 0.01 || s < 0.01 ? 0.86 : 1;
+    const pin = Math.abs(s - 0.5) < 0.015 || s < 0.015 ? 0.86 : 1;
     const paper = valueNoise(u * 128, v * 128, 128, 128, seed) * 0.03;
     setGrey(px, band * pin - paper);
     px.h = band;
@@ -529,10 +527,10 @@ function wallpaperSet(seed: number): TextureSet {
 
 function brickSet(seed: number): TextureSet {
   const spanW = 0.9;
-  const cols = 4; // 22.5cm brick + joint
-  const rows = 12; // 7.5cm course
+  const cols = 4;
+  const rows = 12;
   const mortar = 0.01;
-  return raster({ size: 1024, tile: spanW, normalStrength: 4 }, (u, v, px) => {
+  return raster({ size: 512, tile: spanW, normalStrength: 3.6 }, (u, v, px) => {
     const row = Math.floor(v * rows);
     const shift = row % 2 === 0 ? 0 : 0.5;
     const bx = u * cols + shift;
@@ -541,7 +539,7 @@ function brickSet(seed: number): TextureSet {
     const ly = fract(v * rows) * (spanW / rows);
     const id = wrap(col, cols) + row * 17;
     const tone = hash1(id, seed);
-    const n = fbm(u, v, 24, 24, 4, seed + id);
+    const n = fbm(u, v, 24, 24, 3, seed + id);
     const edge = Math.min(lx, ly, spanW / cols - lx, spanW / rows - ly);
     if (edge < mortar) {
       setGrey(px, 0.92 + n * 0.05);
@@ -557,8 +555,8 @@ function brickSet(seed: number): TextureSet {
 }
 
 function panellingSet(seed: number): TextureSet {
-  return raster({ size: 512, tile: 0.6, normalStrength: 3 }, (u, v, px) => {
-    const boards = 4; // 15cm boards
+  return raster({ size: 256, tile: 0.6, normalStrength: 2.8 }, (u, v, px) => {
+    const boards = 4;
     const s = fract(u * boards);
     const groove = Math.min(s, 1 - s) * (0.6 / boards);
     const g = valueNoise(u * 16, v * 256, 16, 256, seed) * 0.03;

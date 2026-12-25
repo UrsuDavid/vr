@@ -29,38 +29,48 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
 /** Procedural geometry builders available for products without a glTF model. */
 export type BuilderKind =
   | 'sofa'
+  | 'sectionalSofa'
   | 'armchair'
+  | 'ottoman'
   | 'coffeeTable'
   | 'diningTable'
   | 'diningChair'
   | 'sideTable'
+  | 'consoleTable'
   | 'desk'
   | 'bed'
   | 'bookshelf'
   | 'sideboard'
   | 'floorLamp'
   | 'pendantLamp'
+  | 'chandelier'
   | 'tableLamp'
   | 'rug'
   | 'plant'
   | 'wallArt'
   | 'mirror'
   | 'curtains'
-  | 'vase';
+  | 'vase'
+  | 'fireplace'
+  | 'frameTv';
 
 export const BUILDER_KINDS: BuilderKind[] = [
   'sofa',
+  'sectionalSofa',
   'armchair',
+  'ottoman',
   'coffeeTable',
   'diningTable',
   'diningChair',
   'sideTable',
+  'consoleTable',
   'desk',
   'bed',
   'bookshelf',
   'sideboard',
   'floorLamp',
   'pendantLamp',
+  'chandelier',
   'tableLamp',
   'rug',
   'plant',
@@ -68,7 +78,11 @@ export const BUILDER_KINDS: BuilderKind[] = [
   'mirror',
   'curtains',
   'vase',
+  'fireplace',
+  'frameTv',
 ];
+
+export type GraphicsQuality = 'performance' | 'balanced' | 'high' | 'ultra';
 
 /** Physically based surface presets. */
 export type MaterialKind =

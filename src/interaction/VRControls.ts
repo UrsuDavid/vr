@@ -307,7 +307,7 @@ export class VRControls {
         fwd.y = 0;
         if (fwd.lengthSq() > 0.0001) fwd.normalize();
         const rightVec = new THREE.Vector3(-fwd.z, 0, fwd.x);
-        const speed = 2.2;
+        const speed = 2.2 * this.engine.settings.data.walkSpeed;
         const moveX = (rightVec.x * sx - fwd.x * sy) * speed * dt;
         const moveZ = (rightVec.z * sx - fwd.z * sy) * speed * dt;
 
@@ -319,13 +319,11 @@ export class VRControls {
       }
     }
 
-    // 3. Right thumbstick: snap-turn (L/R) OR parabolic teleport aim (push forward)
-    // Also allow Left Squeeze to aim teleport for single-stick comfort
+    // 3. Right thumbstick: snap-turn or smooth-turn (L/R) OR parabolic teleport aim (push forward)
     const rightAxes = right?.source?.gamepad?.axes;
     const rx = rightAxes ? (rightAxes[2] ?? rightAxes[0] ?? 0) : 0;
     const ry = rightAxes ? (rightAxes[3] ?? rightAxes[1] ?? 0) : 0;
 
-    // If holding a grabbed item, use right stick X to rotate it smoothly instead of snap-turning
     const grabbedSlot = this.controllers.find((c) => c.grabbedUid !== null);
     if (grabbedSlot && grabbedSlot.grabbedUid && Math.abs(rx) > 0.2) {
       const item = this.store.getItem(grabbedSlot.grabbedUid);
@@ -333,8 +331,12 @@ export class VRControls {
         this.store.updateItem(item.uid, { rotationY: item.rotationY - rx * dt * 2.1 }, false);
       }
     } else {
-      if (Math.abs(rx) > 0.65 && this.snapTurnReady) {
-        this.snapTurn(rx > 0 ? -Math.PI / 6 : Math.PI / 6);
+      const snapDeg = this.engine.settings.data.vrSnapAngle;
+      if (snapDeg === 0) {
+        if (Math.abs(rx) > 0.2) this.snapTurn(-rx * dt * 1.9);
+      } else if (Math.abs(rx) > 0.65 && this.snapTurnReady) {
+        const rad = THREE.MathUtils.degToRad(snapDeg);
+        this.snapTurn(rx > 0 ? -rad : rad);
         this.snapTurnReady = false;
       } else if (Math.abs(rx) < 0.25) {
         this.snapTurnReady = true;

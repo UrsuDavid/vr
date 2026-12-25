@@ -108,9 +108,13 @@ export function hashString(s: string): number {
   return h >>> 0;
 }
 
-/** Dispose geometries of an object tree (materials are shared and cached). */
+/** Dispose geometries (and any Reflector render targets) of an object tree. */
 export function disposeObject(root: THREE.Object3D): void {
   root.traverse((o) => {
+    const maybeReflector = o as THREE.Object3D & { isReflector?: boolean; dispose?: () => void };
+    if (maybeReflector.isReflector && typeof maybeReflector.dispose === 'function') {
+      maybeReflector.dispose();
+    }
     const mesh = o as THREE.Mesh;
     if (mesh.isMesh) mesh.geometry.dispose();
   });

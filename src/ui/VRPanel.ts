@@ -540,9 +540,9 @@ export class VRPanel {
     PRESETS.forEach((p, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
-      this.addButton(`pre_${p.id}`, 28 + col * 490, 140 + row * 124, 466, 102, p.label, () => {
+      this.addButton(`pre_${p.id}`, 28 + col * 490, 140 + row * 102, 466, 86, p.label, () => {
         this.store.loadPreset(p.id);
-      }, { active: this.store.design.name.toLowerCase().includes(p.id), fontSize: 22 });
+      }, { active: this.store.design.name.toLowerCase().includes(p.id), fontSize: 21 });
     });
   }
 

@@ -5,29 +5,26 @@ import {
   WALL_FINISHES,
   WALL_NAMES,
   type FloorKind,
+  type GraphicsQuality,
   type MaterialKind,
   type Product,
   type ProductCategory,
   type WallFinish,
 } from '../types';
-import { formatPrice, getProduct, priceFor, PRODUCTS } from '../data/catalog';
+import { getProduct, priceFor, PRODUCTS } from '../data/catalog';
 import { PRESETS, type Store } from '../state/Store';
+import type { SettingsStore } from '../state/Settings';
+import { tr } from '../state/i18n';
 import type { StudioEngine } from '../engine/StudioEngine';
-import type { DesktopControls } from '../interaction/DesktopControls';
+import type { DesktopControls, ViewPresetId } from '../interaction/DesktopControls';
+import { MainMenu } from './MainMenu';
 
 /**
- * Desktop architectural studio UI overlay.
- *
- * Gives the user complete free will over every aspect of their home:
- *  - Browse brand products by category or search, spawn them in 1:1 scale
- *  - Inspect and edit any placed item: size variants, free-form W/D/H sliders,
- *    curated + full-spectrum custom colours, primary & accent materials
- *    (including an "All materials" override), rotation, elevation, duplicate, delete
- *  - Customize any individual wall (or all walls) colour & architectural finish,
- *    floor material & tint, ceiling & trim colours, custom room dimensions (W/D/H),
- *    physical daylight time-of-day, artificial lights & Kelvin warmth, and exposure
- *  - Switch camera (Walk / Orbit), Teleport tool, Undo / Redo, save/load/export
- *    JSON designs, and launch an immersive WebXR VR session on compatible headsets
+ * Optimized Desktop Architectural Studio UI.
+ *  - Zero DOM teardown while dragging sliders (butter-smooth 60 FPS editing!)
+ *  - Integrated Main Menu (Settings, Country/Currency/Units, 6 Languages,
+ *    Brightness, Aspect Ratio, Accessibility)
+ *  - Optional live FPS pill
  */
 
 const WALL_PALETTE = [
@@ -62,6 +59,8 @@ const FINISH_LABELS: Record<WallFinish, string> = {
   panelling: 'Wall Panelling',
 };
 
+const BRANDS = Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort();
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs?: Record<string, string>,
@@ -88,16 +87,20 @@ function formatHour(h: number): string {
 }
 
 export class DesktopUI {
+  readonly mainMenu: MainMenu;
+
   private leftTab: 'catalog' | 'roomItems' = 'catalog';
   private rightTab: 'item' | 'room' = 'room';
   private category: ProductCategory | 'All' = 'All';
+  private brandFilter: string = 'All';
   private searchQuery = '';
   private wallTarget: number | 'all' = 0;
   private showAllMaterials = false;
-  private activePopover: 'spaces' | 'vr' | null = null;
+  private activePopover: 'spaces' | 'views' | 'vr' | null = null;
   private xrSupported = false;
   private xrSession: XRSession | null = null;
   private toastTimer: number | null = null;
+  private isDraggingControl = false;
 
   private readonly topbar: HTMLElement;
   private readonly leftDrawer: HTMLElement;
@@ -108,13 +111,18 @@ export class DesktopUI {
   private readonly rightToggle: HTMLButtonElement;
   private readonly popover: HTMLElement;
   private readonly hintbar: HTMLElement;
+  private readonly fpsBadge: HTMLElement;
   private readonly toastEl: HTMLElement;
   private readonly vrBtn: HTMLButtonElement;
 
+  private menuBtn!: HTMLButtonElement;
   private selectToolBtn!: HTMLButtonElement;
   private teleportToolBtn!: HTMLButtonElement;
   private walkModeBtn!: HTMLButtonElement;
+  private flyModeBtn!: HTMLButtonElement;
   private orbitModeBtn!: HTMLButtonElement;
+  private viewsBtn!: HTMLButtonElement;
+  private spacesBtn!: HTMLButtonElement;
   private undoBtn!: HTMLButtonElement;
   private redoBtn!: HTMLButtonElement;
   private leftCatalogTabBtn!: HTMLButtonElement;
@@ -125,6 +133,7 @@ export class DesktopUI {
   constructor(
     private readonly mount: HTMLElement,
     private readonly store: Store,
+    private readonly settings: SettingsStore,
     private readonly engine: StudioEngine,
     private readonly controls: DesktopControls,
   ) {
@@ -143,6 +152,7 @@ export class DesktopUI {
 
     this.popover = el('div', { class: 'popover hidden', id: 'studio-popover' });
     this.hintbar = el('div', { class: 'hintbar', id: 'studio-hintbar' });
+    this.fpsBadge = el('div', { class: 'fps-badge hidden', id: 'fps-badge' }, '60 FPS');
     this.toastEl = el('div', { class: 'toast', id: 'studio-toast' });
 
     this.mount.append(
@@ -153,10 +163,19 @@ export class DesktopUI {
       this.rightToggle,
       this.popover,
       this.hintbar,
+      this.fpsBadge,
       this.toastEl,
     );
 
-    // Close popover when clicking canvas
+    this.mainMenu = new MainMenu(
+      this.mount,
+      this.store,
+      this.settings,
+      this.controls,
+      () => void this.handleVRClick(),
+      (msg) => this.toast(msg),
+    );
+
     this.engine.renderer.domElement.addEventListener('pointerdown', () => {
       if (this.activePopover) {
         this.activePopover = null;
@@ -164,7 +183,17 @@ export class DesktopUI {
       }
     });
 
-    // Listen for WebXR support
+    // Global 'M' key toggles Main Menu
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'KeyM') {
+        this.mainMenu.toggle();
+      } else if (e.code === 'Escape' && this.mainMenu.openState) {
+        this.mainMenu.close();
+      }
+    });
+
     void this.detectWebXR();
     this.engine.renderer.xr.addEventListener('sessionstart', () => {
       this.mount.style.display = 'none';
@@ -175,7 +204,6 @@ export class DesktopUI {
       this.updateVRButton();
     });
 
-    // Reactive updates
     let lastSelKey = '';
     this.store.subscribe(() => {
       const sel = this.store.selection;
@@ -192,19 +220,44 @@ export class DesktopUI {
         }
       }
       this.renderToolbarState();
-      this.renderLeftContent();
-      this.renderRightContent();
+      if (!this.isDraggingControl) {
+        this.renderLeftContent();
+        this.renderRightContent();
+      }
     });
 
     this.controls.onChange(() => {
       this.renderToolbarState();
       this.renderHintbar();
+      if (this.activePopover === 'views' && !this.isDraggingControl) this.renderPopover();
     });
 
+    this.settings.subscribe(() => {
+      this.applyLocalizedLabels();
+      this.fpsBadge.classList.toggle('hidden', !this.settings.data.showFps);
+      this.hintbar.classList.toggle('hidden', !this.settings.data.showHints);
+      if (!this.isDraggingControl) {
+        this.renderLeftContent();
+        this.renderRightContent();
+        if (this.activePopover === 'views') this.renderPopover();
+      }
+    });
+
+    this.engine.onFps((fps) => {
+      this.fpsBadge.textContent = `${fps} FPS`;
+    });
+
+    this.applyLocalizedLabels();
+    this.fpsBadge.classList.toggle('hidden', !this.settings.data.showFps);
+    this.hintbar.classList.toggle('hidden', !this.settings.data.showHints);
     this.renderToolbarState();
     this.renderLeftContent();
     this.renderRightContent();
     this.renderHintbar();
+  }
+
+  private t(key: Parameters<typeof tr>[1]): string {
+    return tr(this.settings.data.language, key);
   }
 
   toast(message: string): void {
@@ -215,6 +268,24 @@ export class DesktopUI {
       this.toastEl.classList.remove('visible');
       this.toastTimer = null;
     }, 2400);
+  }
+
+  private applyLocalizedLabels(): void {
+    this.menuBtn.textContent = `☰ ${this.t('menu')}`;
+    this.selectToolBtn.textContent = this.t('select');
+    this.teleportToolBtn.textContent = this.t('teleport');
+    this.walkModeBtn.textContent = this.t('walk');
+    this.flyModeBtn.textContent = this.t('fly');
+    this.orbitModeBtn.textContent = this.t('orbit');
+    this.viewsBtn.textContent = `${this.t('camera')} ▾`;
+    this.spacesBtn.textContent = `${this.t('spaces')} ▾`;
+    this.leftCatalogTabBtn.textContent = this.t('catalog');
+    this.rightItemTabBtn.textContent = this.t('product');
+    this.rightRoomTabBtn.textContent = this.t('roomAndLight');
+    this.leftToggle.textContent = `${this.t('catalog')} ⟩`;
+    this.rightToggle.textContent = `⟨ ${this.t('customize')}`;
+    this.updateVRButton();
+    this.renderHintbar();
   }
 
   private async detectWebXR(): Promise<void> {
@@ -230,13 +301,13 @@ export class DesktopUI {
 
   private updateVRButton(): void {
     if (this.xrSession) {
-      this.vrBtn.textContent = 'Exit VR';
+      this.vrBtn.textContent = this.t('exitVr');
       this.vrBtn.classList.remove('secondary');
     } else if (this.xrSupported) {
-      this.vrBtn.textContent = 'Enter VR';
+      this.vrBtn.textContent = this.t('enterVr');
       this.vrBtn.classList.remove('secondary');
     } else {
-      this.vrBtn.textContent = 'VR Headset';
+      this.vrBtn.textContent = this.t('vrHeadset');
       this.vrBtn.classList.add('secondary');
     }
   }
@@ -267,17 +338,17 @@ export class DesktopUI {
   private buildTopbar(): HTMLElement {
     const bar = el('header', { class: 'topbar', role: 'toolbar', 'aria-label': 'Studio controls' });
 
-    const brand = el(
-      'div',
-      { class: 'brand' },
-      el('span', { class: 'brand-mark' }, 'A'),
-      el('span', { class: 'brand-text' }, 'Atelier VR'),
-    );
+    this.menuBtn = el('button', { class: 'btn menu-open-btn', id: 'btn-main-menu', title: 'Main Menu, Settings & Accessibility (M)' }, '☰ Menu');
+    this.menuBtn.addEventListener('click', () => {
+      this.activePopover = null;
+      this.renderPopover();
+      this.mainMenu.open('home');
+    });
 
-    this.selectToolBtn = el('button', { class: 'btn', id: 'tool-select', title: 'Select & move items (Esc)' }, 'Select');
+    this.selectToolBtn = el('button', { class: 'btn', id: 'tool-select', title: 'Select & move furniture (Esc)' }, 'Select');
     this.selectToolBtn.addEventListener('click', () => this.controls.setTool('select'));
 
-    this.teleportToolBtn = el('button', { class: 'btn', id: 'tool-teleport', title: 'Click floor to teleport (T)' }, 'Teleport');
+    this.teleportToolBtn = el('button', { class: 'btn', id: 'tool-teleport', title: 'Click or drag on floor to teleport (T)' }, 'Teleport');
     this.teleportToolBtn.addEventListener('click', () => this.controls.setTool('teleport'));
 
     const toolGroup = el('div', { class: 'seg-group' }, this.selectToolBtn, this.teleportToolBtn);
@@ -285,10 +356,19 @@ export class DesktopUI {
     this.walkModeBtn = el('button', { class: 'btn', id: 'mode-walk', title: 'Eye-level walkthrough (V)' }, 'Walk');
     this.walkModeBtn.addEventListener('click', () => this.controls.setCameraMode('walk'));
 
+    this.flyModeBtn = el('button', { class: 'btn', id: 'mode-fly', title: 'Free 6-DOF drone camera anywhere (V)' }, 'Fly');
+    this.flyModeBtn.addEventListener('click', () => this.controls.setCameraMode('fly'));
+
     this.orbitModeBtn = el('button', { class: 'btn', id: 'mode-orbit', title: 'Architectural orbit & cutaway (V)' }, 'Orbit');
     this.orbitModeBtn.addEventListener('click', () => this.controls.setCameraMode('orbit'));
 
-    const viewGroup = el('div', { class: 'seg-group' }, this.walkModeBtn, this.orbitModeBtn);
+    const viewGroup = el('div', { class: 'seg-group' }, this.walkModeBtn, this.flyModeBtn, this.orbitModeBtn);
+
+    this.viewsBtn = el('button', { class: 'btn', id: 'btn-views', title: 'Camera presets, lens FOV & graphics' }, 'Camera ▾');
+    this.viewsBtn.addEventListener('click', () => {
+      this.activePopover = this.activePopover === 'views' ? null : 'views';
+      this.renderPopover();
+    });
 
     this.undoBtn = el('button', { class: 'btn icon-only', id: 'btn-undo', title: 'Undo (Ctrl+Z)' }, '↶');
     this.undoBtn.addEventListener('click', () => this.store.undo());
@@ -296,8 +376,8 @@ export class DesktopUI {
     this.redoBtn = el('button', { class: 'btn icon-only', id: 'btn-redo', title: 'Redo (Ctrl+Shift+Z)' }, '↷');
     this.redoBtn.addEventListener('click', () => this.store.redo());
 
-    const spacesBtn = el('button', { class: 'btn', id: 'btn-spaces', title: 'Room presets, save & export' }, 'Spaces ▾');
-    spacesBtn.addEventListener('click', () => {
+    this.spacesBtn = el('button', { class: 'btn', id: 'btn-spaces', title: 'Room presets, save & export' }, 'Spaces ▾');
+    this.spacesBtn.addEventListener('click', () => {
       this.activePopover = this.activePopover === 'spaces' ? null : 'spaces';
       this.renderPopover();
     });
@@ -306,14 +386,15 @@ export class DesktopUI {
     vrBtn.addEventListener('click', () => void this.handleVRClick());
 
     bar.append(
-      brand,
+      this.menuBtn,
       el('span', { class: 'divider' }),
       toolGroup,
       viewGroup,
+      this.viewsBtn,
       el('span', { class: 'divider' }),
       this.undoBtn,
       this.redoBtn,
-      spacesBtn,
+      this.spacesBtn,
       vrBtn,
     );
     return bar;
@@ -397,6 +478,7 @@ export class DesktopUI {
     this.selectToolBtn.classList.toggle('active', this.controls.tool === 'select');
     this.teleportToolBtn.classList.toggle('active', this.controls.tool === 'teleport');
     this.walkModeBtn.classList.toggle('active', this.controls.cameraMode === 'walk');
+    this.flyModeBtn.classList.toggle('active', this.controls.cameraMode === 'fly');
     this.orbitModeBtn.classList.toggle('active', this.controls.cameraMode === 'orbit');
     this.undoBtn.disabled = !this.store.canUndo();
     this.redoBtn.disabled = !this.store.canRedo();
@@ -404,17 +486,18 @@ export class DesktopUI {
 
   private renderHintbar(): void {
     if (this.controls.tool === 'teleport') {
-      this.hintbar.innerHTML =
-        '<strong>Teleport Mode</strong> · Click anywhere on the floor or a rug to teleport there · Press <strong>Esc</strong> to return to Select';
+      this.hintbar.innerHTML = this.t('hintTeleport');
+      return;
+    }
+    if (this.controls.cameraMode === 'fly') {
+      this.hintbar.innerHTML = this.t('hintFly');
       return;
     }
     if (this.controls.cameraMode === 'orbit') {
-      this.hintbar.innerHTML =
-        '<strong>Orbit</strong> · Drag to orbit · Scroll to zoom (zoom out for cutaway) · Click items or walls to edit · <strong>Double-click</strong> floor to step inside';
+      this.hintbar.innerHTML = this.t('hintOrbit');
       return;
     }
-    this.hintbar.innerHTML =
-      '<strong>Walk</strong> · <strong>WASD</strong> move · Drag empty space to look · <strong>Double-click</strong> floor to teleport · Drag furniture to place · <strong>R</strong> rotate';
+    this.hintbar.innerHTML = this.t('hintWalk');
   }
 
   // ---- Left Drawer: Catalog & Placed Products ----
@@ -422,7 +505,7 @@ export class DesktopUI {
   private renderLeftContent(): void {
     this.leftCatalogTabBtn.classList.toggle('active', this.leftTab === 'catalog');
     this.leftRoomTabBtn.classList.toggle('active', this.leftTab === 'roomItems');
-    this.leftRoomTabBtn.textContent = `In Room (${this.store.design.items.length})`;
+    this.leftRoomTabBtn.textContent = `${this.t('inRoom')} (${this.store.design.items.length})`;
 
     this.leftBody.innerHTML = '';
     if (this.leftTab === 'catalog') {
@@ -437,7 +520,7 @@ export class DesktopUI {
       type: 'search',
       class: 'search-input',
       id: 'catalog-search',
-      placeholder: 'Search products or brands…',
+      placeholder: this.t('searchPlaceholder'),
       value: this.searchQuery,
     });
     search.addEventListener('input', () => {
@@ -445,10 +528,23 @@ export class DesktopUI {
       renderGrid();
     });
 
+    const brandSelect = el('select', { class: 'select-input', id: 'catalog-brand', 'aria-label': 'Filter by brand' });
+    brandSelect.append(el('option', { value: 'All' }, this.t('allBrands')));
+    for (const b of BRANDS) {
+      const opt = el('option', { value: b }, b);
+      if (this.brandFilter === b) opt.selected = true;
+      brandSelect.append(opt);
+    }
+    brandSelect.addEventListener('change', () => {
+      this.brandFilter = brandSelect.value;
+      renderGrid();
+    });
+
     const catWrap = el('div', { class: 'chips' });
     const cats: Array<ProductCategory | 'All'> = ['All', ...PRODUCT_CATEGORIES];
     for (const c of cats) {
-      const chip = el('button', { class: `chip${this.category === c ? ' active' : ''}` }, c);
+      const label = c === 'All' ? this.t('all') : c;
+      const chip = el('button', { class: `chip${this.category === c ? ' active' : ''}` }, label);
       chip.addEventListener('click', () => {
         this.category = c;
         for (const child of catWrap.children) child.classList.remove('active');
@@ -465,12 +561,13 @@ export class DesktopUI {
       const q = this.searchQuery.trim().toLowerCase();
       const filtered = PRODUCTS.filter((p) => {
         if (this.category !== 'All' && p.category !== this.category) return false;
-        if (q && !`${p.brand} ${p.name} ${p.category} ${p.description}`.toLowerCase().includes(q)) return false;
+        if (this.brandFilter !== 'All' && p.brand !== this.brandFilter) return false;
+        if (q && !`${p.brand} ${p.name} ${p.category} ${p.description} ${p.materials.join(' ')}`.toLowerCase().includes(q)) return false;
         return true;
       });
 
       if (filtered.length === 0) {
-        list.append(el('div', { class: 'empty-hint' }, 'No products match your search.'));
+        list.append(el('div', { class: 'empty-hint' }, 'No products match your filters.'));
         return;
       }
 
@@ -480,7 +577,7 @@ export class DesktopUI {
     };
 
     renderGrid();
-    this.leftBody.append(search, catWrap, list);
+    this.leftBody.append(el('div', { class: 'filter-row' }, search, brandSelect), catWrap, list);
   }
 
   private buildProductCard(prod: Product): HTMLElement {
@@ -492,7 +589,7 @@ export class DesktopUI {
     }
 
     const sz = prod.sizes[0];
-    const dims = `${Math.round(sz.w * 100)}×${Math.round(sz.d * 100)}×${Math.round(sz.h * 100)} cm`;
+    const dims = `${this.settings.formatCm(sz.w)}×${this.settings.formatCm(sz.d)}`;
 
     const card = el(
       'button',
@@ -501,10 +598,15 @@ export class DesktopUI {
         'div',
         { class: 'product-card-top' },
         el('span', { class: 'product-brand' }, prod.brand),
-        el('span', { class: 'product-price' }, formatPrice(prod.price, prod.currency)),
+        el('span', { class: 'product-price' }, this.settings.formatPrice(prod.price)),
       ),
-      el('div', { class: 'product-name' }, prod.name),
-      el('div', { class: 'product-meta' }, el('span', {}, dims), dots),
+      el(
+        'div',
+        { class: 'product-card-mid' },
+        el('div', { class: 'product-name' }, prod.name),
+        el('span', { class: 'add-pill' }, this.t('place')),
+      ),
+      el('div', { class: 'product-meta' }, el('span', {}, `${dims} · ${prod.materials[0]}`), dots),
     );
 
     card.addEventListener('click', () => {
@@ -517,23 +619,23 @@ export class DesktopUI {
 
   private renderPlacedListTab(): void {
     const items = this.store.design.items;
-    let total = 0;
+    let totalEur = 0;
     for (const it of items) {
       const prod = getProduct(it.productId);
-      if (prod) total += priceFor(prod, it.sizeIndex);
+      if (prod) totalEur += priceFor(prod, it.sizeIndex);
     }
 
     this.leftBody.append(
       el(
         'div',
         { class: 'summary-bar' },
-        el('span', { class: 'summary-label' }, `${items.length} product${items.length === 1 ? '' : 's'} in space`),
-        el('span', { class: 'summary-total' }, formatPrice(total, 'EUR')),
+        el('span', { class: 'summary-label' }, `${items.length} · ${this.settings.getCountryInfo().currency}`),
+        el('span', { class: 'summary-total' }, this.settings.formatPrice(totalEur)),
       ),
     );
 
     if (items.length === 0) {
-      this.leftBody.append(el('div', { class: 'empty-hint' }, 'Your room is empty. Pick any product from the Catalog tab to place it in 1:1 scale.'));
+      this.leftBody.append(el('div', { class: 'empty-hint' }, this.t('emptyRoomHint')));
       return;
     }
 
@@ -565,7 +667,7 @@ export class DesktopUI {
           el(
             'div',
             { class: 'placed-sub' },
-            `${prod.brand} · ${prod.sizes[it.sizeIndex]?.name ?? ''} · ${formatPrice(priceFor(prod, it.sizeIndex), prod.currency)}`,
+            `${prod.brand} · ${prod.sizes[it.sizeIndex]?.name ?? ''} · ${this.settings.formatPrice(priceFor(prod, it.sizeIndex))}`,
           ),
         ),
         delBtn,
@@ -596,22 +698,13 @@ export class DesktopUI {
     const item = this.store.getSelectedItem();
     const prod = item ? getProduct(item.productId) : undefined;
     if (!item || !prod) {
-      this.rightBody.append(
-        el(
-          'div',
-          { class: 'empty-hint' },
-          'Click any piece of furniture in the room to change its colour, material, size, and placement — or pick a new product from the Catalog.',
-        ),
-      );
+      this.rightBody.append(el('div', { class: 'empty-hint' }, this.t('selectProductHint')));
       return;
     }
 
     const baseSize = prod.sizes[item.sizeIndex] ?? prod.sizes[0];
-    const curW = Math.round(baseSize.w * item.scale[0] * 100);
-    const curH = Math.round(baseSize.h * item.scale[1] * 100);
-    const curD = Math.round(baseSize.d * item.scale[2] * 100);
+    const avgScale = Number(((item.scale[0] + item.scale[1] + item.scale[2]) / 3).toFixed(2));
 
-    // Header
     this.rightBody.append(
       el(
         'div',
@@ -623,7 +716,7 @@ export class DesktopUI {
             'div',
             { class: 'item-header-top' },
             el('span', { class: 'product-brand' }, prod.brand),
-            el('span', { class: 'product-price' }, formatPrice(priceFor(prod, item.sizeIndex), prod.currency)),
+            el('span', { class: 'product-price' }, this.settings.formatPrice(priceFor(prod, item.sizeIndex))),
           ),
           el('h2', { class: 'item-title' }, prod.name),
           el('p', { class: 'item-desc' }, prod.description),
@@ -631,8 +724,16 @@ export class DesktopUI {
       ),
     );
 
-    // Size variants + Free-form dimensions
-    const sizeSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Size & Proportions'));
+    const resetScaleBtn = el('button', { class: 'chip', style: 'font-size:10px;padding:2px 7px;' }, this.t('reset11'));
+    resetScaleBtn.addEventListener('click', () => {
+      this.store.updateItem(item.uid, { scale: [1, 1, 1] });
+    });
+
+    const sizeSec = el(
+      'div',
+      { class: 'section' },
+      el('div', { class: 'section-title' }, el('span', {}, this.t('sizeAndProps')), resetScaleBtn),
+    );
     if (prod.sizes.length > 1) {
       const szChips = el('div', { class: 'chips' });
       prod.sizes.forEach((sz, idx) => {
@@ -646,30 +747,56 @@ export class DesktopUI {
     }
 
     sizeSec.append(
-      this.makeSlider('Width', item.scale[0], 0.5, 2.0, 0.02, `${curW} cm`, (val, commit) => {
-        this.store.updateItem(item.uid, { scale: [val, item.scale[1], item.scale[2]] }, commit);
-      }),
-      this.makeSlider('Depth', item.scale[2], 0.5, 2.0, 0.02, `${curD} cm`, (val, commit) => {
-        this.store.updateItem(item.uid, { scale: [item.scale[0], item.scale[1], val] }, commit);
-      }),
-      this.makeSlider('Height', item.scale[1], 0.5, 2.0, 0.02, `${curH} cm`, (val, commit) => {
-        this.store.updateItem(item.uid, { scale: [item.scale[0], val, item.scale[2]] }, commit);
-      }),
+      this.makeSlider(
+        this.t('overallScale'),
+        avgScale,
+        0.5,
+        2.0,
+        0.02,
+        (v) => `${Math.round(v * 100)}%`,
+        (val, commit) => this.store.updateItem(item.uid, { scale: [val, val, val] }, commit),
+      ),
+      this.makeSlider(
+        this.t('width'),
+        item.scale[0],
+        0.5,
+        2.0,
+        0.02,
+        (v) => this.settings.formatCm(baseSize.w * v),
+        (val, commit) => this.store.updateItem(item.uid, { scale: [val, item.scale[1], item.scale[2]] }, commit),
+      ),
+      this.makeSlider(
+        this.t('depth'),
+        item.scale[2],
+        0.5,
+        2.0,
+        0.02,
+        (v) => this.settings.formatCm(baseSize.d * v),
+        (val, commit) => this.store.updateItem(item.uid, { scale: [item.scale[0], item.scale[1], val] }, commit),
+      ),
+      this.makeSlider(
+        this.t('height'),
+        item.scale[1],
+        0.5,
+        2.0,
+        0.02,
+        (v) => this.settings.formatCm(baseSize.h * v),
+        (val, commit) => this.store.updateItem(item.uid, { scale: [item.scale[0], val, item.scale[2]] }, commit),
+      ),
     );
     this.rightBody.append(sizeSec);
 
-    // Primary colour & material
     const primSec = el('div', { class: 'section' });
     const allMatToggle = el(
       'button',
       { class: 'chip', style: 'font-size:10px;padding:2px 7px;' },
-      this.showAllMaterials ? 'Curated' : 'All Materials',
+      this.showAllMaterials ? this.t('curated') : this.t('allMaterials'),
     );
     allMatToggle.addEventListener('click', () => {
       this.showAllMaterials = !this.showAllMaterials;
       this.renderRightContent();
     });
-    primSec.append(el('div', { class: 'section-title' }, el('span', {}, 'Primary Finish'), allMatToggle));
+    primSec.append(el('div', { class: 'section-title' }, el('span', {}, this.t('primaryFinish')), allMatToggle));
     primSec.append(
       this.makeSwatches(prod.colors, item.color, (hex, commit) => {
         this.store.updateItem(item.uid, { color: hex }, commit);
@@ -683,8 +810,7 @@ export class DesktopUI {
     );
     this.rightBody.append(primSec);
 
-    // Accent colour & material
-    const accSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Accent / Legs / Frame'));
+    const accSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, this.t('accentFinish')));
     accSec.append(
       this.makeSwatches(prod.accentColors, item.accentColor, (hex, commit) => {
         this.store.updateItem(item.uid, { accentColor: hex }, commit);
@@ -698,13 +824,18 @@ export class DesktopUI {
     );
     this.rightBody.append(accSec);
 
-    // Transform: Rotation + Height offset + Actions
     const deg = Math.round((((item.rotationY * 180) / Math.PI) % 360 + 360) % 360);
-    const trSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Placement & Rotation'));
+    const trSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, this.t('placementRot')));
     trSec.append(
-      this.makeSlider('Rotation', deg, 0, 360, 1, `${deg}°`, (val, commit) => {
-        this.store.updateItem(item.uid, { rotationY: (val * Math.PI) / 180 }, commit);
-      }),
+      this.makeSlider(
+        this.t('rotation'),
+        deg,
+        0,
+        360,
+        1,
+        (v) => `${Math.round(v)}°`,
+        (val, commit) => this.store.updateItem(item.uid, { rotationY: (val * Math.PI) / 180 }, commit),
+      ),
     );
 
     const rotRow = el('div', { class: 'row-btns' });
@@ -719,15 +850,21 @@ export class DesktopUI {
 
     const maxElev = Math.max(0.1, this.store.design.room.height);
     trSec.append(
-      this.makeSlider('Elevation (Y)', item.position[1], 0, maxElev, 0.02, `${Math.round(item.position[1] * 100)} cm`, (val, commit) => {
-        this.store.updateItem(item.uid, { position: [item.position[0], val, item.position[2]] }, commit);
-      }),
+      this.makeSlider(
+        this.t('elevation'),
+        item.position[1],
+        0,
+        maxElev,
+        0.02,
+        (v) => this.settings.formatCm(v),
+        (val, commit) => this.store.updateItem(item.uid, { position: [item.position[0], val, item.position[2]] }, commit),
+      ),
     );
 
-    const dupBtn = el('button', { class: 'btn subtle', id: 'btn-dup-item' }, 'Duplicate');
+    const dupBtn = el('button', { class: 'btn subtle', id: 'btn-dup-item' }, this.t('duplicate'));
     dupBtn.addEventListener('click', () => this.store.duplicateItem(item.uid));
 
-    const delBtn = el('button', { class: 'btn danger', id: 'btn-del-item' }, 'Delete');
+    const delBtn = el('button', { class: 'btn danger', id: 'btn-del-item' }, this.t('delete'));
     delBtn.addEventListener('click', () => this.store.removeItem(item.uid));
 
     trSec.append(el('div', { class: 'row-btns' }, dupBtn, delBtn));
@@ -737,11 +874,10 @@ export class DesktopUI {
   private renderRoomInspector(): void {
     const room = this.store.design.room;
 
-    // 1. Walls
-    const wallSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Walls'));
+    const wallSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, this.t('walls')));
     const wallChips = el('div', { class: 'chips' });
     const targets: Array<[number | 'all', string]> = [
-      ['all', 'All'],
+      ['all', this.t('all')],
       [0, WALL_NAMES[0]],
       [1, WALL_NAMES[1]],
       [2, WALL_NAMES[2]],
@@ -777,8 +913,7 @@ export class DesktopUI {
     wallSec.append(finChips);
     this.rightBody.append(wallSec);
 
-    // 2. Floor, Ceiling & Trim
-    const floorSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Floor, Ceiling & Trim'));
+    const floorSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, this.t('floorTrim')));
     const flChips = el('div', { class: 'chips' });
     for (const fk of FLOOR_KINDS) {
       const b = el('button', { class: `chip${room.floor === fk ? ' active' : ''}` }, FLOOR_LABELS[fk]);
@@ -787,39 +922,55 @@ export class DesktopUI {
     }
     floorSec.append(
       flChips,
-      this.makeColorRow('Floor Tint', room.floorTint, (hex, commit) => this.store.updateRoom({ floorTint: hex }, commit)),
-      this.makeColorRow('Ceiling', room.ceilingColor, (hex, commit) => this.store.updateRoom({ ceilingColor: hex }, commit)),
-      this.makeColorRow('Baseboard & Trim', room.trimColor, (hex, commit) => this.store.updateRoom({ trimColor: hex }, commit)),
+      this.makeColorRow(this.t('floorTint'), room.floorTint, (hex, commit) => this.store.updateRoom({ floorTint: hex }, commit)),
+      this.makeColorRow(this.t('ceiling'), room.ceilingColor, (hex, commit) => this.store.updateRoom({ ceilingColor: hex }, commit)),
+      this.makeColorRow(this.t('baseboardTrim'), room.trimColor, (hex, commit) => this.store.updateRoom({ trimColor: hex }, commit)),
     );
     this.rightBody.append(floorSec);
 
-    // 3. Room Dimensions
-    const area = (room.width * room.depth).toFixed(1);
+    const area = this.settings.formatArea(room.width * room.depth);
     const dimSec = el(
       'div',
       { class: 'section' },
-      el('div', { class: 'section-title' }, el('span', {}, 'Room Dimensions'), el('span', {}, `${area} m²`)),
+      el('div', { class: 'section-title' }, el('span', {}, this.t('roomDimensions')), el('span', {}, area)),
     );
     dimSec.append(
-      this.makeSlider('Width', room.width, 3.2, 12, 0.1, `${room.width.toFixed(1)} m`, (val, commit) => {
-        this.store.updateRoom({ width: val }, commit);
-      }),
-      this.makeSlider('Depth', room.depth, 3.2, 12, 0.1, `${room.depth.toFixed(1)} m`, (val, commit) => {
-        this.store.updateRoom({ depth: val }, commit);
-      }),
-      this.makeSlider('Ceiling Height', room.height, 2.4, 4.5, 0.05, `${room.height.toFixed(2)} m`, (val, commit) => {
-        this.store.updateRoom({ height: val }, commit);
-      }),
+      this.makeSlider(
+        this.t('width'),
+        room.width,
+        3.2,
+        12,
+        0.1,
+        (v) => this.settings.formatRoomMeters(v),
+        (val, commit) => this.store.updateRoom({ width: val }, commit),
+      ),
+      this.makeSlider(
+        this.t('depth'),
+        room.depth,
+        3.2,
+        12,
+        0.1,
+        (v) => this.settings.formatRoomMeters(v),
+        (val, commit) => this.store.updateRoom({ depth: val }, commit),
+      ),
+      this.makeSlider(
+        this.t('ceilingHeight'),
+        room.height,
+        2.4,
+        4.5,
+        0.05,
+        (v) => this.settings.formatRoomMeters(v),
+        (val, commit) => this.store.updateRoom({ height: val }, commit),
+      ),
     );
     this.rightBody.append(dimSec);
 
-    // 4. Physical Daylight & Interior Lighting
-    const lightSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, 'Daylight & Lighting'));
+    const lightSec = el('div', { class: 'section' }, el('div', { class: 'section-title' }, this.t('daylightAtmosphere')));
     const timePresets: Array<[string, number]> = [
       ['Dawn', 7.2],
       ['Morning', 10.5],
       ['Noon', 13.0],
-      ['Golden', 17.6],
+      ['Golden', 17.4],
       ['Night', 22.0],
     ];
     const tChips = el('div', { class: 'chips' });
@@ -830,26 +981,51 @@ export class DesktopUI {
       tChips.append(b);
     }
 
-    const lampsBtn = el('button', { class: `btn subtle${room.lightsOn ? ' active' : ''}` }, room.lightsOn ? 'Interior Lamps: On' : 'Interior Lamps: Off');
+    const lampsBtn = el('button', { class: `btn subtle${room.lightsOn ? ' active' : ''}` }, room.lightsOn ? this.t('lampsOn') : this.t('lampsOff'));
     lampsBtn.addEventListener('click', () => this.store.updateRoom({ lightsOn: !room.lightsOn }));
+
+    const beamsBtn = el(
+      'button',
+      { class: `btn subtle${this.settings.data.sunbeams ? ' active' : ''}` },
+      this.settings.data.sunbeams ? this.t('sunbeamsOn') : this.t('sunbeamsOff'),
+    );
+    beamsBtn.addEventListener('click', () => this.settings.update({ sunbeams: !this.settings.data.sunbeams }));
 
     lightSec.append(
       tChips,
-      this.makeSlider('Time of Day', room.timeOfDay, 0, 23.9, 0.1, formatHour(room.timeOfDay), (val, commit) => {
-        this.store.updateRoom({ timeOfDay: val }, commit);
-      }),
-      lampsBtn,
-      this.makeSlider('Lamp Warmth', room.lightKelvin, 2200, 6500, 100, `${Math.round(room.lightKelvin)} K`, (val, commit) => {
-        this.store.updateRoom({ lightKelvin: val }, commit);
-      }),
-      this.makeSlider('Exposure', room.exposure, 0.7, 1.5, 0.02, room.exposure.toFixed(2), (val, commit) => {
-        this.store.updateRoom({ exposure: val }, commit);
-      }),
+      this.makeSlider(
+        this.t('timeOfDay'),
+        room.timeOfDay,
+        0,
+        23.9,
+        0.1,
+        (v) => formatHour(v),
+        (val, commit) => this.store.updateRoom({ timeOfDay: val }, commit),
+      ),
+      el('div', { class: 'row-btns' }, lampsBtn, beamsBtn),
+      this.makeSlider(
+        this.t('lampWarmth'),
+        room.lightKelvin,
+        2200,
+        6500,
+        100,
+        (v) => `${Math.round(v)} K`,
+        (val, commit) => this.store.updateRoom({ lightKelvin: val }, commit),
+      ),
+      this.makeSlider(
+        this.t('exposure'),
+        room.exposure,
+        0.7,
+        1.5,
+        0.02,
+        (v) => v.toFixed(2),
+        (val, commit) => this.store.updateRoom({ exposure: val }, commit),
+      ),
     );
     this.rightBody.append(lightSec);
   }
 
-  // ---- Popovers: Spaces & VR Headset info ----
+  // ---- Popovers ----
 
   private renderPopover(): void {
     this.popover.innerHTML = '';
@@ -865,30 +1041,99 @@ export class DesktopUI {
       this.renderPopover();
     });
 
+    if (this.activePopover === 'views') {
+      const s = this.settings.data;
+      this.popover.append(el('div', { class: 'popover-title' }, el('span', {}, 'Camera & Quick Settings'), closeBtn));
+
+      const viewTitle = el('div', { class: 'section-title' }, 'Quick Camera Angles (Keys 1–5)');
+      const viewGrid = el('div', { class: 'chips' });
+      const views: Array<[ViewPresetId, string]> = [
+        ['eye', '1 · Eye Level'],
+        ['corner', '2 · Corner Shot'],
+        ['window', '3 · Window View'],
+        ['top', '4 · Top Plan'],
+        ['terrace', '5 · Terrace Outside'],
+      ];
+      for (const [id, label] of views) {
+        const b = el('button', { class: 'btn subtle', id: `view-preset-${id}` }, label);
+        b.addEventListener('click', () => {
+          this.controls.applyViewPreset(id);
+          this.toast(`Camera: ${label.slice(4)}`);
+        });
+        viewGrid.append(b);
+      }
+
+      const eyeSlider = this.makeSlider(
+        this.t('eyeHeightLabel'),
+        this.controls.eyeHeight,
+        0.75,
+        2.5,
+        0.05,
+        (v) => this.settings.formatCm(v),
+        (val) => this.controls.setEyeHeight(val),
+      );
+
+      const fovSlider = this.makeSlider(
+        this.t('fovLabel'),
+        s.fov,
+        35,
+        90,
+        1,
+        (v) => `${Math.round(v)}°`,
+        (val) => this.settings.update({ fov: val }),
+      );
+
+      const qualTitle = el('div', { class: 'section-title' }, this.t('qualityLabel'));
+      const qualRow = el('div', { class: 'row-btns' });
+      const quals: Array<[GraphicsQuality, string]> = [
+        ['performance', 'Perf'],
+        ['balanced', '60 FPS'],
+        ['high', 'High'],
+        ['ultra', 'Ultra'],
+      ];
+      for (const [q, label] of quals) {
+        const b = el('button', { class: `btn subtle${s.quality === q ? ' active' : ''}`, id: `qual-${q}` }, label);
+        b.addEventListener('click', () => {
+          this.settings.update({ quality: q });
+          this.toast(`Graphics: ${label}`);
+        });
+        qualRow.append(b);
+      }
+
+      const fullSettingsBtn = el('button', { class: 'btn subtle' }, 'All Settings & Accessibility…');
+      fullSettingsBtn.addEventListener('click', () => {
+        this.activePopover = null;
+        this.renderPopover();
+        this.mainMenu.open('display');
+      });
+
+      this.popover.append(viewTitle, viewGrid, eyeSlider, fovSlider, qualTitle, qualRow, fullSettingsBtn);
+      return;
+    }
+
     if (this.activePopover === 'vr') {
       this.popover.append(
         el('div', { class: 'popover-title' }, el('span', {}, 'Enter VR on a Headset'), closeBtn),
         el(
           'p',
           { class: 'item-desc', style: 'line-height:1.55' },
-          'This studio is built on standard WebXR. No headset was detected in this browser, so you can explore right now using Walk mode (WASD + look + click-to-teleport).',
+          'This studio uses standard WebXR. Open this HTTPS URL inside the Meta Quest or Pico Browser and tap Enter VR to step inside at 1:1 scale.',
         ),
         el(
           'p',
           { class: 'item-desc', style: 'line-height:1.55' },
-          'To teleport inside in true VR: open this app over HTTPS in the Meta Quest or Pico Browser (or via USB adb port forwarding) and tap Enter VR. Inside VR, push the right stick forward to aim the teleport arc, walk with the left stick, pull Trigger to grab furniture, and press B/Y for the floating 3D tablet.',
+          'On desktop, explore right now using Walk, Free Fly, Orbit, and Click-and-Drag Directional Teleport.',
         ),
       );
       return;
     }
 
-    // Spaces popover (Presets + Save/Load + Export/Import JSON)
     this.popover.append(el('div', { class: 'popover-title' }, el('span', {}, 'Spaces & Designs'), closeBtn));
 
     const preTitle = el('div', { class: 'section-title' }, 'Curated Rooms');
     const preGrid = el('div', { class: 'chips' });
     for (const p of PRESETS) {
-      const b = el('button', { class: 'btn subtle' }, p.label);
+      const b = el('button', { class: 'btn subtle', id: `preset-${p.id}` }, p.label);
       b.addEventListener('click', () => {
         this.store.loadPreset(p.id);
         this.controls.resetView();
@@ -984,7 +1229,7 @@ export class DesktopUI {
     );
   }
 
-  // ---- Reusable micro-controls ----
+  // ---- Zero-jank micro-controls (update value text in place during drag!) ----
 
   private makeSwatches(
     list: Array<{ name: string; hex: string }>,
@@ -1000,10 +1245,10 @@ export class DesktopUI {
       wrap.append(b);
     }
 
-    // Custom full-spectrum color picker
     const picker = el('input', { type: 'color', value: currentHex, title: 'Custom colour' });
     let started = false;
     picker.addEventListener('input', () => {
+      this.isDraggingControl = true;
       if (!started) {
         this.store.checkpoint();
         started = true;
@@ -1012,6 +1257,9 @@ export class DesktopUI {
     });
     picker.addEventListener('change', () => {
       started = false;
+      this.isDraggingControl = false;
+      this.renderLeftContent();
+      this.renderRightContent();
     });
     wrap.append(el('label', { class: 'color-picker-wrap', title: 'Any custom colour' }, picker));
     return wrap;
@@ -1036,6 +1284,7 @@ export class DesktopUI {
     const hexLabel = el('span', {}, value.toUpperCase());
     let started = false;
     input.addEventListener('input', () => {
+      this.isDraggingControl = true;
       if (!started) {
         this.store.checkpoint();
         started = true;
@@ -1045,6 +1294,7 @@ export class DesktopUI {
     });
     input.addEventListener('change', () => {
       started = false;
+      this.isDraggingControl = false;
     });
     return el(
       'div',
@@ -1060,10 +1310,10 @@ export class DesktopUI {
     min: number,
     max: number,
     step: number,
-    displayValue: string,
+    formatValue: (v: number) => string,
     onChange: (val: number, commit: boolean) => void,
   ): HTMLElement {
-    const valEl = el('span', { class: 'slider-val' }, displayValue);
+    const valEl = el('span', { class: 'slider-val' }, formatValue(value));
     const input = el('input', {
       type: 'range',
       min: String(min),
@@ -1073,14 +1323,19 @@ export class DesktopUI {
     });
     let started = false;
     input.addEventListener('input', () => {
+      this.isDraggingControl = true;
       if (!started) {
         this.store.checkpoint();
         started = true;
       }
-      onChange(parseFloat(input.value), false);
+      const v = parseFloat(input.value);
+      valEl.textContent = formatValue(v);
+      onChange(v, false);
     });
     input.addEventListener('change', () => {
       started = false;
+      this.isDraggingControl = false;
+      this.renderRightContent();
     });
     return el(
       'div',

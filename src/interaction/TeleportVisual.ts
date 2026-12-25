@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 
 /**
- * Visual feedback for teleportation: a glowing floor landing reticle with a
- * subtle vertical beacon + a smooth parabolic arc for VR controller aiming.
+ * Visual feedback for teleportation:
+ *  - Luminous double-ring floor landing reticle with translucent vertical beacon
+ *  - Directional landing arrow (visible when aiming landing direction on desktop or VR)
+ *  - Smooth parabolic trajectory arc for VR controller aiming
  */
 
 const ARC_SEGMENTS = 28;
@@ -10,30 +12,31 @@ const ARC_SEGMENTS = 28;
 export class TeleportVisual {
   readonly root = new THREE.Group();
   readonly reticle = new THREE.Group();
+  readonly arrowGroup = new THREE.Group();
   readonly arc: THREE.Line;
 
   private readonly arcPositions = new Float32Array((ARC_SEGMENTS + 1) * 3);
   private readonly outerRingMat: THREE.MeshBasicMaterial;
   private readonly innerDiscMat: THREE.MeshBasicMaterial;
+  private readonly arrowMat: THREE.MeshBasicMaterial;
   private readonly arcMat: THREE.LineBasicMaterial;
-  private readonly validColor = new THREE.Color('#e3a857');
+  private readonly validColor = new THREE.Color('#eab46d');
   private readonly invalidColor = new THREE.Color('#d65a4f');
 
   constructor() {
     this.root.name = 'TeleportVisual';
 
-    // Floor reticle
-    const outerGeo = new THREE.RingGeometry(0.24, 0.29, 48);
+    const outerGeo = new THREE.RingGeometry(0.24, 0.295, 48);
     outerGeo.rotateX(-Math.PI / 2);
     this.outerRingMat = new THREE.MeshBasicMaterial({
       color: this.validColor,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     const outer = new THREE.Mesh(outerGeo, this.outerRingMat);
-    outer.position.y = 0.014;
+    outer.position.y = 0.015;
     outer.raycast = () => {};
     this.reticle.add(outer);
 
@@ -42,17 +45,16 @@ export class TeleportVisual {
     this.innerDiscMat = new THREE.MeshBasicMaterial({
       color: this.validColor,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.3,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     const inner = new THREE.Mesh(innerGeo, this.innerDiscMat);
-    inner.position.y = 0.012;
+    inner.position.y = 0.013;
     inner.raycast = () => {};
     this.reticle.add(inner);
 
-    // Subtle glowing translucent beacon cylinder
-    const beamGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 32, 1, true);
+    const beamGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.34, 32, 1, true);
     const beamMat = new THREE.MeshBasicMaterial({
       color: this.validColor,
       transparent: true,
@@ -61,9 +63,36 @@ export class TeleportVisual {
       depthWrite: false,
     });
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = 0.17;
+    beam.position.y = 0.18;
     beam.raycast = () => {};
     this.reticle.add(beam);
+
+    // Directional landing chevron pointing toward local -Z (matching camera yaw convention)
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 0.44);
+    arrowShape.lineTo(0.13, 0.29);
+    arrowShape.lineTo(0.055, 0.31);
+    arrowShape.lineTo(0.055, 0.24);
+    arrowShape.lineTo(-0.055, 0.24);
+    arrowShape.lineTo(-0.055, 0.31);
+    arrowShape.lineTo(-0.13, 0.29);
+    arrowShape.closePath();
+
+    const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+    arrowGeo.rotateX(-Math.PI / 2);
+    this.arrowMat = new THREE.MeshBasicMaterial({
+      color: this.validColor,
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const arrowMesh = new THREE.Mesh(arrowGeo, this.arrowMat);
+    arrowMesh.position.y = 0.018;
+    arrowMesh.raycast = () => {};
+    this.arrowGroup.add(arrowMesh);
+    this.arrowGroup.visible = false;
+    this.reticle.add(this.arrowGroup);
 
     this.reticle.visible = false;
     this.root.add(this.reticle);
@@ -83,7 +112,7 @@ export class TeleportVisual {
     this.root.add(this.arc);
   }
 
-  showReticle(x: number, y: number, z: number, valid = true, timeSec = 0): void {
+  showReticle(x: number, y: number, z: number, valid = true, timeSec = 0, facingYaw?: number): void {
     this.reticle.visible = true;
     this.reticle.position.set(x, y, z);
     const pulse = 1 + Math.sin(timeSec * 5.2) * 0.045;
@@ -91,12 +120,16 @@ export class TeleportVisual {
     const col = valid ? this.validColor : this.invalidColor;
     this.outerRingMat.color.copy(col);
     this.innerDiscMat.color.copy(col);
+    this.arrowMat.color.copy(col);
+
+    if (facingYaw !== undefined) {
+      this.arrowGroup.visible = true;
+      this.arrowGroup.rotation.y = facingYaw;
+    } else {
+      this.arrowGroup.visible = false;
+    }
   }
 
-  /**
-   * Traces a parabolic curve from `origin` along `velocity` under gravity and
-   * finds the first intersection against `targets`. Updates the arc mesh.
-   */
   traceParabolicArc(
     origin: THREE.Vector3,
     direction: THREE.Vector3,
@@ -150,7 +183,6 @@ export class TeleportVisual {
       }
     }
 
-    // Clamp remaining vertices onto the final point so the line stops cleanly
     const endX = this.arcPositions[lastIndex * 3];
     const endY = this.arcPositions[lastIndex * 3 + 1];
     const endZ = this.arcPositions[lastIndex * 3 + 2];
@@ -181,6 +213,7 @@ export class TeleportVisual {
 
   hide(): void {
     this.reticle.visible = false;
+    this.arrowGroup.visible = false;
     this.arc.visible = false;
   }
 }

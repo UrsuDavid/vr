@@ -578,6 +578,163 @@
       "materials": ["terracotta", "ceramic", "rattan"],
       "accentMaterials": ["ceramic"],
       "accentColors": "ceramic"
+    },
+    {
+      "id": "nordhem-solis-sectional",
+      "brand": "Nordhem",
+      "name": "Solis L-Sectional Sofa",
+      "category": "Sofas",
+      "builder": "sectionalSofa",
+      "style": "right",
+      "description": "Generous architectural L-shaped corner sofa with deep lounge chaise and tailored pillows.",
+      "price": 2890,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "260 x 165", "w": 2.6, "d": 1.65, "h": 0.8, "price": 2890 },
+        { "name": "310 x 180", "w": 3.1, "d": 1.8, "h": 0.8, "price": 3490 }
+      ],
+      "colors": "fabric",
+      "materials": ["boucle", "fabric", "linen", "velvet", "leather"],
+      "accentMaterials": ["oak", "walnut", "brass", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "moreau-nuage-ottoman",
+      "brand": "Atelier Moreau",
+      "name": "Nuage Pouf Ottoman",
+      "category": "Chairs",
+      "builder": "ottoman",
+      "style": "round",
+      "description": "Sculptural upholstered lounge pouf on a recessed architectural plinth.",
+      "price": 420,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "Ø 65", "w": 0.65, "d": 0.65, "h": 0.42, "price": 420 },
+        { "name": "Ø 90", "w": 0.9, "d": 0.9, "h": 0.42, "price": 560 }
+      ],
+      "colors": "fabric",
+      "materials": ["boucle", "velvet", "leather", "linen", "fabric"],
+      "accentMaterials": ["brass", "metal", "walnut", "oak"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "oakline-flute-console",
+      "brand": "Oakline",
+      "name": "Pillar Console Table",
+      "category": "Tables",
+      "builder": "consoleTable",
+      "description": "Architectural entryway or sofa-back console with sculptural cylindrical pillar legs.",
+      "price": 780,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "140 cm", "w": 1.4, "d": 0.38, "h": 0.78, "price": 780 },
+        { "name": "180 cm", "w": 1.8, "d": 0.4, "h": 0.78, "price": 940 }
+      ],
+      "colors": "wood",
+      "materials": ["oak", "walnut", "travertine", "marble", "lacquer"],
+      "accentMaterials": ["oak", "walnut", "travertine", "brass"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "lumiere-constellation-chandelier",
+      "brand": "Lumière & Co",
+      "name": "Constellation Chandelier",
+      "category": "Lighting",
+      "builder": "chandelier",
+      "description": "Six-globe sculptural brass chandelier with frosted opal glass diffusers.",
+      "price": 890,
+      "currency": "EUR",
+      "placement": "ceiling",
+      "sizes": [
+        { "name": "110 cm", "w": 1.1, "d": 0.75, "h": 0.75, "price": 890 },
+        { "name": "145 cm", "w": 1.45, "d": 0.9, "h": 0.85, "price": 1190 }
+      ],
+      "colors": "metal",
+      "materials": ["brass", "metal", "chrome"],
+      "accentMaterials": ["brass", "metal"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "kova-hearth-fireplace",
+      "brand": "Kova Living",
+      "name": "Monolith Bio-Fireplace",
+      "category": "Decor",
+      "builder": "fireplace",
+      "description": "Architectural linear bio-ethanol hearth with real animated flames and warm ambient light.",
+      "price": 2450,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "150 cm", "w": 1.5, "d": 0.42, "h": 0.98, "price": 2450 },
+        { "name": "200 cm", "w": 2.0, "d": 0.44, "h": 1.05, "price": 3190 }
+      ],
+      "colors": "stone",
+      "materials": ["travertine", "marble", "lacquer", "terracotta"],
+      "accentMaterials": ["brass", "metal", "chrome"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "kova-frame-oled-tv",
+      "brand": "Kova Living",
+      "name": "Gallery Frame OLED TV",
+      "category": "Decor",
+      "builder": "frameTv",
+      "description": "Ultra-slim flush-mounted OLED TV with customizable art mode palette and solid wood or brass bezel.",
+      "price": 1890,
+      "currency": "EUR",
+      "placement": "wall",
+      "sizes": [
+        { "name": "55\"", "w": 1.24, "d": 0.03, "h": 0.72, "price": 1590 },
+        { "name": "65\"", "w": 1.46, "d": 0.03, "h": 0.84, "price": 1890 },
+        { "name": "77\"", "w": 1.72, "d": 0.03, "h": 0.99, "price": 2690 }
+      ],
+      "colors": "ceramic",
+      "materials": ["linen"],
+      "accentMaterials": ["walnut", "oak", "brass", "metal"],
+      "accentColors": "wood"
+    },
+    {
+      "id": "atelier-moreau-arche-mirror",
+      "brand": "Atelier Moreau",
+      "name": "Arche Floor Mirror",
+      "category": "Decor",
+      "builder": "mirror",
+      "style": "arch",
+      "description": "Full-length leaning arched floor mirror with real-time reflection and slim architectural frame.",
+      "price": 640,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "80 x 190", "w": 0.8, "d": 0.04, "h": 1.9, "price": 640 },
+        { "name": "105 x 215", "w": 1.05, "d": 0.04, "h": 2.15, "price": 840 }
+      ],
+      "colors": "metal",
+      "materials": ["chrome"],
+      "accentMaterials": ["brass", "metal", "oak", "walnut"],
+      "accentColors": "metal"
+    },
+    {
+      "id": "verdant-monstera-deliciosa",
+      "brand": "Verdant Studio",
+      "name": "Giant Monstera",
+      "category": "Plants",
+      "builder": "plant",
+      "style": "monstera",
+      "description": "Lush tropical Monstera Deliciosa in a hand-finished planter.",
+      "price": 169,
+      "currency": "EUR",
+      "placement": "floor",
+      "sizes": [
+        { "name": "110 cm", "w": 0.72, "d": 0.72, "h": 1.1, "price": 169 },
+        { "name": "145 cm", "w": 0.9, "d": 0.9, "h": 1.45, "price": 229 }
+      ],
+      "colors": "ceramic",
+      "materials": ["ceramic", "terracotta", "rattan"],
+      "accentMaterials": ["ceramic"],
+      "accentColors": "ceramic"
     }
   ]
 }

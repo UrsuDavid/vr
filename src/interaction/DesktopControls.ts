@@ -6,30 +6,34 @@ import { getProduct } from '../data/catalog';
 import { TeleportVisual } from './TeleportVisual';
 
 /**
- * Desktop & touch interaction controller.
+ * Full-freedom desktop & touch camera + teleportation + manipulation controller.
  *
- * Supports:
- *  - Two camera perspectives:
- *      * 'walk'  — standing eye-level walkthrough (WASD / arrows walk, drag to
- *                  look around, click-to-teleport on the floor or rugs).
- *      * 'orbit' — architectural orbit view around the room (drag to orbit,
- *                  scroll to zoom out into automatic dollhouse cutaway).
- *  - Two interaction tools:
- *      * 'select'   — click any product or wall to edit; drag a product smoothly
- *                     across floor, table surfaces, walls or ceiling. Double-click
- *                     (or Shift+click) the floor to teleport anytime.
- *      * 'teleport' — hover shows luminous floor landing reticle; click teleports
- *                     smoothly to that exact spot in the room.
+ * Camera modes:
+ *  - 'walk'  — Standing eye-level walkthrough inside the room (WASD / arrows walk,
+ *              Space / C adjust eye height, drag to look 360°, click-or-drag floor
+ *              to teleport & orient where you want to face).
+ *  - 'fly'   — Free 6-DOF Drone camera anywhere inside or outside the house (WASD
+ *              flies along 3D look direction, Space / E up, C / Shift down, drag look).
+ *  - 'orbit' — Smooth architectural orbit / dollhouse cutaway (drag orbit, right-drag
+ *              pan, scroll zoom).
+ *
+ * Instant Camera Presets:
+ *  - 'eye'     — Standing eye-level living view
+ *  - 'corner'  — Wide architectural diagonal showcase
+ *  - 'window'  — Facing the panoramic window & terrace
+ *  - 'top'     — Clean overhead architectural floorplan view
+ *  - 'terrace' — Outside on the cedar terrace looking into the sunlit room
  */
 
-export type CameraMode = 'walk' | 'orbit';
+export type CameraMode = 'walk' | 'fly' | 'orbit';
 export type InteractionTool = 'select' | 'teleport';
-
-const EYE_HEIGHT = 1.62;
+export type ViewPresetId = 'eye' | 'corner' | 'window' | 'top' | 'terrace';
 
 export class DesktopControls {
   cameraMode: CameraMode = 'walk';
   tool: InteractionTool = 'select';
+  eyeHeight = 1.62;
+  snapToGrid = false;
 
   readonly teleportVisual = new TeleportVisual();
   private readonly orbit: OrbitControls;
@@ -40,13 +44,15 @@ export class DesktopControls {
   private readonly dragOffset = new THREE.Vector3();
   private readonly hitPoint = new THREE.Vector3();
 
-  // Walk-mode yaw/pitch and smooth teleport glide target
+  // First-person / Free-fly pose & smooth glide target
   private yaw = -0.58;
   private pitch = -0.14;
-  private readonly walkPos = new THREE.Vector3(-1.45, EYE_HEIGHT, 2.05);
-  private glideTarget: THREE.Vector3 | null = null;
+  private readonly camPos = new THREE.Vector3(-1.45, 1.62, 2.05);
+  private glideTargetPos: THREE.Vector3 | null = null;
+  private glideTargetYaw: number | null = null;
+  private glideTargetPitch: number | null = null;
 
-  // Pointer state
+  // Pointer & drag-aim teleport state
   private pointerDown = false;
   private pointerButton = 0;
   private pointerStartX = 0;
@@ -55,6 +61,8 @@ export class DesktopControls {
   private looking = false;
   private draggingItemUid: string | null = null;
   private dragCheckpointTaken = false;
+  private aimingTeleportPoint: THREE.Vector3 | null = null;
+  private aimingTeleportYaw: number | undefined = undefined;
 
   private readonly listeners = new Set<() => void>();
   private readonly dom: HTMLElement;
@@ -66,9 +74,9 @@ export class DesktopControls {
     this.orbit = new OrbitControls(this.engine.camera, this.dom);
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = 0.08;
-    this.orbit.maxPolarAngle = Math.PI * 0.495;
-    this.orbit.minDistance = 0.9;
-    this.orbit.maxDistance = 14;
+    this.orbit.maxPolarAngle = Math.PI * 0.498;
+    this.orbit.minDistance = 0.8;
+    this.orbit.maxDistance = 18;
     this.orbit.target.set(0, 0.9, -0.35);
 
     this.applyCameraMode('walk', true);
@@ -94,53 +102,149 @@ export class DesktopControls {
   setTool(tool: InteractionTool): void {
     if (tool === this.tool) return;
     this.tool = tool;
-    if (tool !== 'teleport') this.teleportVisual.hide();
+    if (tool !== 'teleport') {
+      this.teleportVisual.hide();
+      this.aimingTeleportPoint = null;
+      this.aimingTeleportYaw = undefined;
+    }
     this.dom.style.cursor = tool === 'teleport' ? 'crosshair' : 'default';
     this.notify();
   }
 
-  /** Reset camera nicely inside the room (called on preset changes). */
+  setEyeHeight(heightM: number): void {
+    this.eyeHeight = THREE.MathUtils.clamp(heightM, 0.75, 2.5);
+    if (this.cameraMode === 'walk') {
+      this.camPos.y = this.eyeHeight;
+      if (this.glideTargetPos) this.glideTargetPos.y = this.eyeHeight;
+      this.syncFpsCamera();
+    }
+    this.notify();
+  }
+
+  setSnapToGrid(enabled: boolean): void {
+    this.snapToGrid = enabled;
+    this.notify();
+  }
+
+  /** Jump smoothly to curated architectural camera angles. */
+  applyViewPreset(preset: ViewPresetId): void {
+    const room = this.store.design.room;
+    const hw = room.width / 2;
+    const hd = room.depth / 2;
+
+    if (preset === 'top') {
+      this.cameraMode = 'orbit';
+      this.orbit.enabled = true;
+      this.glideTargetPos = null;
+      this.engine.cameraRig.position.set(0, 0, 0);
+      this.engine.cameraRig.rotation.set(0, 0, 0);
+      const lift = Math.max(room.width, room.depth) * 1.25 + 2.0;
+      this.engine.camera.position.set(0, lift, 0.01);
+      this.orbit.target.set(0, 0, 0);
+      this.orbit.update();
+      this.notify();
+      return;
+    }
+
+    if (preset === 'terrace') {
+      this.cameraMode = 'fly';
+      this.orbit.enabled = false;
+      const from = new THREE.Vector3(hw + 2.5, 1.68, hd * 0.25);
+      const look = new THREE.Vector3(-0.6, 1.2, -0.3);
+      this.glideToPose(from, look);
+      this.notify();
+      return;
+    }
+
+    // Interior eye-level views
+    this.cameraMode = 'walk';
+    this.orbit.enabled = false;
+    let from: THREE.Vector3;
+    let look: THREE.Vector3;
+
+    if (preset === 'corner') {
+      from = new THREE.Vector3(-hw + 0.55, this.eyeHeight, hd - 0.55);
+      look = new THREE.Vector3(hw * 0.25, 1.15, -hd * 0.35);
+    } else if (preset === 'window') {
+      from = new THREE.Vector3(-hw * 0.35, this.eyeHeight, 0.35);
+      look = new THREE.Vector3(hw + 2.5, 1.35, -0.15);
+    } else {
+      // 'eye'
+      from = new THREE.Vector3(-Math.min(1.6, room.width * 0.25), this.eyeHeight, Math.min(2.15, room.depth * 0.39));
+      look = new THREE.Vector3(0.2, 1.12, -0.45);
+    }
+
+    this.glideToPose(from, look);
+    this.notify();
+  }
+
+  private glideToPose(from: THREE.Vector3, lookAt: THREE.Vector3): void {
+    const dir = lookAt.clone().sub(from).normalize();
+    const targetYaw = Math.atan2(-dir.x, -dir.z);
+    const targetPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.92, 0.92));
+    if (this.engine.settings.data.reducedMotion) {
+      this.camPos.copy(from);
+      this.yaw = targetYaw;
+      this.pitch = targetPitch;
+      this.glideTargetPos = null;
+      this.glideTargetYaw = null;
+      this.glideTargetPitch = null;
+      this.syncFpsCamera();
+      return;
+    }
+    this.glideTargetPos = from.clone();
+    this.glideTargetYaw = targetYaw;
+    this.glideTargetPitch = targetPitch;
+  }
+
   resetView(): void {
     const room = this.store.design.room;
     const x = -Math.min(1.6, room.width * 0.25);
     const z = Math.min(2.15, room.depth * 0.39);
-    this.walkPos.set(x, EYE_HEIGHT, z);
-    this.glideTarget = null;
+    this.camPos.set(x, this.eyeHeight, z);
+    this.glideTargetPos = null;
+    this.glideTargetYaw = null;
+    this.glideTargetPitch = null;
     this.engine.cameraRig.position.set(0, 0, 0);
     this.engine.cameraRig.rotation.set(0, 0, 0);
 
-    // Point camera towards center-east living zone
-    const look = new THREE.Vector3(0.2, 1.08, -0.45);
-    const dir = look.clone().sub(this.walkPos).normalize();
+    const look = new THREE.Vector3(0.2, 1.12, -0.45);
+    const dir = look.clone().sub(this.camPos).normalize();
     this.yaw = Math.atan2(-dir.x, -dir.z);
     this.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.9, 0.9));
 
-    if (this.cameraMode === 'walk') {
-      this.syncWalkCamera();
-    } else {
+    if (this.cameraMode === 'orbit') {
       this.engine.camera.position.set(-room.width * 0.58, room.height * 1.15, room.depth * 0.72);
       this.orbit.target.set(0, 0.85, -0.2);
       this.orbit.update();
+    } else {
+      this.syncFpsCamera();
     }
   }
 
   private applyCameraMode(mode: CameraMode, initial: boolean): void {
     this.cameraMode = mode;
-    this.glideTarget = null;
+    this.glideTargetPos = null;
+    this.glideTargetYaw = null;
+    this.glideTargetPitch = null;
     this.orbit.enabled = mode === 'orbit';
 
-    if (mode === 'walk') {
+    if (mode === 'walk' || mode === 'fly') {
       if (initial) {
         this.resetView();
       } else {
-        // Transition smoothly from current orbit camera into standing eye height inside room
-        const [cx, cz] = this.engine.clampInsideRoom(this.engine.camera.position.x, this.engine.camera.position.z, 0.45);
-        this.walkPos.set(cx, EYE_HEIGHT, cz);
+        const curPos = this.engine.camera.position.clone();
+        if (mode === 'walk') {
+          const [cx, cz] = this.engine.clampInsideRoom(curPos.x, curPos.z, 0.42);
+          this.camPos.set(cx, this.eyeHeight, cz);
+        } else {
+          this.camPos.copy(curPos);
+        }
         const dir = new THREE.Vector3();
         this.engine.camera.getWorldDirection(dir);
         this.yaw = Math.atan2(-dir.x, -dir.z);
-        this.pitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(dir.y, -0.85, 0.85)), -1.1, 1.1);
-        this.syncWalkCamera();
+        this.pitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(dir.y, -0.9, 0.9)), -1.35, 1.35);
+        this.syncFpsCamera();
       }
     } else {
       const room = this.store.design.room;
@@ -152,33 +256,63 @@ export class DesktopControls {
     }
   }
 
-  private syncWalkCamera(): void {
+  private syncFpsCamera(): void {
     this.engine.cameraRig.position.set(0, 0, 0);
     this.engine.cameraRig.rotation.set(0, 0, 0);
-    this.engine.camera.position.copy(this.walkPos);
+    this.engine.camera.position.copy(this.camPos);
     this.engine.camera.rotation.order = 'YXZ';
     this.engine.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 
-  /** Smoothly teleport the desktop viewer to a floor point (switches to walk mode if in orbit). */
-  teleportTo(x: number, z: number): void {
+  /** Smoothly teleport the viewer to (x, z) and optionally turn to face `facingYaw`. */
+  teleportTo(x: number, z: number, facingYaw?: number): void {
     const [cx, cz] = this.engine.clampInsideRoom(x, z, 0.35);
-    if (this.cameraMode !== 'walk') {
-      // Face toward the room center when teleporting in from orbit view
-      const toCenter = new THREE.Vector3(-cx * 0.6, 1.1 - EYE_HEIGHT, -cz * 0.6).normalize();
-      this.yaw = Math.atan2(-toCenter.x, -toCenter.z);
-      this.pitch = -0.1;
-      this.walkPos.set(cx, EYE_HEIGHT, cz);
+    if (this.cameraMode === 'orbit') {
+      const curPos = this.engine.camera.position.clone();
+      this.camPos.copy(curPos);
+      const dir = new THREE.Vector3();
+      this.engine.camera.getWorldDirection(dir);
+      this.yaw = Math.atan2(-dir.x, -dir.z);
+      this.pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.85, 0.85));
+
       this.cameraMode = 'walk';
       this.orbit.enabled = false;
-      this.syncWalkCamera();
+      this.glideTargetPos = new THREE.Vector3(cx, this.eyeHeight, cz);
+      if (facingYaw !== undefined) {
+        this.glideTargetYaw = facingYaw;
+        this.glideTargetPitch = -0.06;
+      } else {
+        const toCenter = new THREE.Vector3(-cx * 0.6, 1.15 - this.eyeHeight, -cz * 0.6).normalize();
+        this.glideTargetYaw = Math.atan2(-toCenter.x, -toCenter.z);
+        this.glideTargetPitch = -0.08;
+      }
       this.notify();
       return;
     }
-    this.glideTarget = new THREE.Vector3(cx, EYE_HEIGHT, cz);
+
+    const targetY = this.cameraMode === 'walk' ? this.eyeHeight : Math.max(this.eyeHeight, this.camPos.y);
+    if (this.engine.settings.data.reducedMotion) {
+      this.camPos.set(cx, targetY, cz);
+      if (facingYaw !== undefined) {
+        this.yaw = facingYaw;
+        this.pitch = -0.04;
+      }
+      this.glideTargetPos = null;
+      this.glideTargetYaw = null;
+      this.glideTargetPitch = null;
+      this.syncFpsCamera();
+      return;
+    }
+    this.glideTargetPos = new THREE.Vector3(cx, targetY, cz);
+    if (facingYaw !== undefined) {
+      this.glideTargetYaw = facingYaw;
+      this.glideTargetPitch = -0.04;
+    } else {
+      this.glideTargetYaw = null;
+      this.glideTargetPitch = null;
+    }
   }
 
-  /** Compute a good spawn position in front of the user's current view. */
   getSpawnPoint(placement: 'floor' | 'wall' | 'ceiling' | 'surface'): {
     position: [number, number, number];
     rotationY: number;
@@ -206,7 +340,6 @@ export class DesktopControls {
       const y = this.engine.products.findSupportHeight(cx, cz);
       return { position: [cx, y, cz], rotationY: 0 };
     }
-    // Face the user when placed on the floor
     const rotY = Math.atan2(-camDir.x, -camDir.z);
     return { position: [cx, 0, cz], rotationY: rotY };
   }
@@ -221,6 +354,13 @@ export class DesktopControls {
     this.raycaster.setFromCamera(this.ndc, this.engine.camera);
     const hits = this.raycaster.intersectObjects(this.engine.getTeleportTargets(), true);
     return hits.length > 0 ? hits[0].point.clone() : null;
+  }
+
+  private raycastFloorPlane(y = 0): THREE.Vector3 | null {
+    this.raycaster.setFromCamera(this.ndc, this.engine.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -y);
+    const out = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(plane, out) ? out : null;
   }
 
   private raycastSelectable():
@@ -263,15 +403,22 @@ export class DesktopControls {
     this.draggingItemUid = null;
     this.dragCheckpointTaken = false;
     this.looking = false;
+    this.aimingTeleportPoint = null;
+    this.aimingTeleportYaw = undefined;
 
     this.updateNDC(e);
 
-    // Teleport mode or Shift+click teleports straight away on release (or click)
+    // Teleport mode or Shift+click: lock landing spot so user can optionally drag to aim landing direction!
     if (e.button === 0 && (this.tool === 'teleport' || e.shiftKey)) {
+      const pt = this.raycastFloor();
+      if (pt) {
+        this.aimingTeleportPoint = pt;
+        this.orbit.enabled = false;
+        this.teleportVisual.showReticle(pt.x, pt.y, pt.z, true, performance.now() / 1000);
+      }
       return;
     }
 
-    // Check if grabbing a product in select mode
     if (e.button === 0 && this.tool === 'select') {
       const picked = this.raycastSelectable();
       if (picked && picked.kind === 'item') {
@@ -304,7 +451,7 @@ export class DesktopControls {
       }
     }
 
-    if (this.cameraMode === 'walk') {
+    if (this.cameraMode === 'walk' || this.cameraMode === 'fly') {
       this.looking = true;
     }
   };
@@ -318,21 +465,45 @@ export class DesktopControls {
       const dy = e.clientY - this.pointerStartY;
       if (Math.hypot(dx, dy) > 4) this.pointerMoved = true;
 
+      // Dragging during teleport aims the landing facing chevron!
+      if (this.aimingTeleportPoint) {
+        const aimPt = this.raycastFloorPlane(this.aimingTeleportPoint.y);
+        if (aimPt) {
+          const vx = aimPt.x - this.aimingTeleportPoint.x;
+          const vz = aimPt.z - this.aimingTeleportPoint.z;
+          if (Math.hypot(vx, vz) > 0.14) {
+            this.aimingTeleportYaw = Math.atan2(-vx, -vz);
+          } else {
+            this.aimingTeleportYaw = undefined;
+          }
+          this.teleportVisual.showReticle(
+            this.aimingTeleportPoint.x,
+            this.aimingTeleportPoint.y,
+            this.aimingTeleportPoint.z,
+            true,
+            performance.now() / 1000,
+            this.aimingTeleportYaw,
+          );
+        }
+        return;
+      }
+
       if (this.draggingItemUid && this.pointerMoved) {
         this.dragItem(this.draggingItemUid);
         return;
       }
 
-      if (this.looking && this.cameraMode === 'walk') {
-        const sensitivity = 0.0042;
+      if (this.looking && (this.cameraMode === 'walk' || this.cameraMode === 'fly')) {
+        this.glideTargetYaw = null;
+        this.glideTargetPitch = null;
+        const sensitivity = 0.0042 * this.engine.settings.data.lookSensitivity;
         this.yaw -= e.movementX * sensitivity;
-        this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * sensitivity, -1.25, 1.25);
-        this.syncWalkCamera();
+        this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * sensitivity, -1.42, 1.42);
+        this.syncFpsCamera();
         return;
       }
     }
 
-    // Hover feedback when not dragging
     if (!this.pointerDown && e.target === this.dom) {
       if (this.tool === 'teleport' || e.shiftKey) {
         const pt = this.raycastFloor();
@@ -350,6 +521,10 @@ export class DesktopControls {
       }
     }
   };
+
+  private snapCoord(v: number): number {
+    return this.snapToGrid ? Math.round(v * 10) / 10 : v;
+  }
 
   private dragItem(uid: string): void {
     const item = this.store.getItem(uid);
@@ -376,8 +551,8 @@ export class DesktopControls {
     if (prod.placement === 'ceiling') {
       if (this.raycaster.ray.intersectPlane(this.dragPlane, this.hitPoint)) {
         const [cx, cz] = this.engine.clampInsideRoom(
-          this.hitPoint.x + this.dragOffset.x,
-          this.hitPoint.z + this.dragOffset.z,
+          this.snapCoord(this.hitPoint.x + this.dragOffset.x),
+          this.snapCoord(this.hitPoint.z + this.dragOffset.z),
           0.35,
         );
         this.store.updateItem(uid, { position: [cx, room.height, cz] }, false);
@@ -385,11 +560,10 @@ export class DesktopControls {
       return;
     }
 
-    // Floor or surface item
     if (this.raycaster.ray.intersectPlane(this.dragPlane, this.hitPoint)) {
       const [cx, cz] = this.engine.clampInsideRoom(
-        this.hitPoint.x + this.dragOffset.x,
-        this.hitPoint.z + this.dragOffset.z,
+        this.snapCoord(this.hitPoint.x + this.dragOffset.x),
+        this.snapCoord(this.hitPoint.z + this.dragOffset.z),
         0.22,
       );
       const y = prod.placement === 'surface' ? this.engine.products.findSupportHeight(cx, cz, uid) : 0;
@@ -401,22 +575,29 @@ export class DesktopControls {
     if (!this.pointerDown) return;
     const wasMoved = this.pointerMoved;
     const wasDragging = this.draggingItemUid !== null;
+    const teleportPt = this.aimingTeleportPoint;
+    const teleportYaw = this.aimingTeleportYaw;
+
     this.pointerDown = false;
     this.looking = false;
     this.draggingItemUid = null;
     this.dragCheckpointTaken = false;
+    this.aimingTeleportPoint = null;
+    this.aimingTeleportYaw = undefined;
     this.orbit.enabled = this.cameraMode === 'orbit';
     this.dom.style.cursor = this.tool === 'teleport' ? 'crosshair' : 'default';
 
-    if (this.engine.renderer.xr.isPresenting || wasMoved || wasDragging || e.target !== this.dom) return;
+    if (this.engine.renderer.xr.isPresenting) return;
 
-    this.updateNDC(e);
-    if (this.pointerButton === 0 && (this.tool === 'teleport' || e.shiftKey)) {
-      const pt = this.raycastFloor();
-      if (pt) this.teleportTo(pt.x, pt.z);
+    if (teleportPt) {
+      this.teleportTo(teleportPt.x, teleportPt.z, teleportYaw);
+      if (this.tool !== 'teleport') this.teleportVisual.hide();
       return;
     }
 
+    if (wasMoved || wasDragging || e.target !== this.dom) return;
+
+    this.updateNDC(e);
     if (this.pointerButton === 0 && this.tool === 'select') {
       const picked = this.raycastSelectable();
       if (picked?.kind === 'item') {
@@ -437,14 +618,20 @@ export class DesktopControls {
   };
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.engine.renderer.xr.isPresenting || this.cameraMode !== 'walk') return;
-    // Gentle forward/backward step on scroll in walk mode
-    const step = -Math.sign(e.deltaY) * 0.35;
-    const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    const [cx, cz] = this.engine.clampInsideRoom(this.walkPos.x + forward.x * step, this.walkPos.z + forward.z * step, 0.35);
-    this.walkPos.set(cx, EYE_HEIGHT, cz);
-    this.glideTarget = null;
-    this.syncWalkCamera();
+    if (this.engine.renderer.xr.isPresenting || this.cameraMode === 'orbit') return;
+    const step = -Math.sign(e.deltaY) * 0.4;
+    this.glideTargetPos = null;
+    if (this.cameraMode === 'fly') {
+      const dir = new THREE.Vector3();
+      this.engine.camera.getWorldDirection(dir);
+      this.camPos.addScaledVector(dir, step);
+      this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.2, 16);
+    } else {
+      const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+      const [cx, cz] = this.engine.clampInsideRoom(this.camPos.x + forward.x * step, this.camPos.z + forward.z * step, 0.35);
+      this.camPos.set(cx, this.eyeHeight, cz);
+    }
+    this.syncFpsCamera();
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {
@@ -486,7 +673,28 @@ export class DesktopControls {
       return;
     }
     if (code === 'KeyV') {
-      this.setCameraMode(this.cameraMode === 'walk' ? 'orbit' : 'walk');
+      const next: CameraMode = this.cameraMode === 'walk' ? 'fly' : this.cameraMode === 'fly' ? 'orbit' : 'walk';
+      this.setCameraMode(next);
+      return;
+    }
+    if (code === 'Digit1') {
+      this.applyViewPreset('eye');
+      return;
+    }
+    if (code === 'Digit2') {
+      this.applyViewPreset('corner');
+      return;
+    }
+    if (code === 'Digit3') {
+      this.applyViewPreset('window');
+      return;
+    }
+    if (code === 'Digit4') {
+      this.applyViewPreset('top');
+      return;
+    }
+    if (code === 'Digit5') {
+      this.applyViewPreset('terrace');
       return;
     }
 
@@ -501,9 +709,9 @@ export class DesktopControls {
     if (code === 'KeyR') {
       const delta = e.shiftKey ? -Math.PI / 12 : Math.PI / 12;
       this.store.updateItem(sel.uid, { rotationY: sel.rotationY + delta });
-    } else if (code === 'KeyQ') {
+    } else if (code === 'KeyQ' && this.cameraMode !== 'fly') {
       this.store.updateItem(sel.uid, { rotationY: sel.rotationY + Math.PI / 12 });
-    } else if (code === 'KeyE') {
+    } else if (code === 'KeyE' && this.cameraMode !== 'fly') {
       this.store.updateItem(sel.uid, { rotationY: sel.rotationY - Math.PI / 12 });
     }
   };
@@ -511,6 +719,12 @@ export class DesktopControls {
   private onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
   };
+
+  private lerpAngle(a: number, b: number, t: number): number {
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
+  }
 
   private update(dt: number, now: number): void {
     if (this.engine.renderer.xr.isPresenting) return;
@@ -520,44 +734,84 @@ export class DesktopControls {
       return;
     }
 
-    // Smooth teleport glide in desktop walk mode
-    if (this.glideTarget) {
-      const alpha = 1 - Math.exp(-dt * 10);
-      this.walkPos.lerp(this.glideTarget, alpha);
-      if (this.walkPos.distanceTo(this.glideTarget) < 0.015) {
-        this.walkPos.copy(this.glideTarget);
-        this.glideTarget = null;
+    // Smooth teleport / camera preset glide
+    if (this.glideTargetPos) {
+      const alpha = 1 - Math.exp(-dt * 9.5);
+      this.camPos.lerp(this.glideTargetPos, alpha);
+      if (this.glideTargetYaw !== null) {
+        this.yaw = this.lerpAngle(this.yaw, this.glideTargetYaw, alpha);
       }
-      this.syncWalkCamera();
+      if (this.glideTargetPitch !== null) {
+        this.pitch = THREE.MathUtils.lerp(this.pitch, this.glideTargetPitch, alpha);
+      }
+      const posDone = this.camPos.distanceTo(this.glideTargetPos) < 0.015;
+      const yawDone = this.glideTargetYaw === null || Math.abs(this.lerpAngle(this.yaw, this.glideTargetYaw, 1) - this.yaw) < 0.01;
+      if (posDone && yawDone) {
+        this.camPos.copy(this.glideTargetPos);
+        if (this.glideTargetYaw !== null) this.yaw = this.glideTargetYaw;
+        if (this.glideTargetPitch !== null) this.pitch = this.glideTargetPitch;
+        this.glideTargetPos = null;
+        this.glideTargetYaw = null;
+        this.glideTargetPitch = null;
+      }
+      this.syncFpsCamera();
     }
 
-    // WASD / Arrow walking
-    const forward = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
+    // WASD / Arrow movement + vertical flight / crouch
+    const forward =
+      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
       (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
-    const strafe = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
+    const strafe =
+      (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
+    const vertical =
+      (this.keys.has('Space') || (this.cameraMode === 'fly' && this.keys.has('KeyE')) ? 1 : 0) -
+      (this.keys.has('KeyC') || (this.cameraMode === 'fly' && this.keys.has('KeyQ')) ? 1 : 0);
 
-    if (forward !== 0 || strafe !== 0) {
-      this.glideTarget = null;
-      const speed = 2.6;
-      const fwdX = -Math.sin(this.yaw);
-      const fwdZ = -Math.cos(this.yaw);
-      const rightX = Math.cos(this.yaw);
-      const rightZ = -Math.sin(this.yaw);
-      let vx = fwdX * forward + rightX * strafe;
-      let vz = fwdZ * forward + rightZ * strafe;
-      const len = Math.hypot(vx, vz) || 1;
-      vx = (vx / len) * speed * dt;
-      vz = (vz / len) * speed * dt;
-      const [cx, cz] = this.engine.clampInsideRoom(this.walkPos.x + vx, this.walkPos.z + vz, 0.35);
-      this.walkPos.set(cx, EYE_HEIGHT, cz);
-      this.syncWalkCamera();
+    if (forward !== 0 || strafe !== 0 || vertical !== 0) {
+      this.glideTargetPos = null;
+      this.glideTargetYaw = null;
+      this.glideTargetPitch = null;
+
+      const speedMul = this.engine.settings.data.walkSpeed;
+      if (this.cameraMode === 'fly') {
+        const speed = 3.4 * speedMul;
+        const lookDir = new THREE.Vector3();
+        this.engine.camera.getWorldDirection(lookDir);
+        const rightVec = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        const move = new THREE.Vector3();
+        move.addScaledVector(lookDir, forward);
+        move.addScaledVector(rightVec, strafe);
+        move.y += vertical;
+        if (move.lengthSq() > 0.0001) {
+          move.normalize().multiplyScalar(speed * dt);
+          this.camPos.add(move);
+          this.camPos.y = THREE.MathUtils.clamp(this.camPos.y, 0.2, 16);
+          this.syncFpsCamera();
+        }
+      } else {
+        const speed = 2.7 * speedMul;
+        const fwdX = -Math.sin(this.yaw);
+        const fwdZ = -Math.cos(this.yaw);
+        const rightX = Math.cos(this.yaw);
+        const rightZ = -Math.sin(this.yaw);
+        let vx = fwdX * forward + rightX * strafe;
+        let vz = fwdZ * forward + rightZ * strafe;
+        const len = Math.hypot(vx, vz) || 1;
+        vx = (vx / len) * speed * dt;
+        vz = (vz / len) * speed * dt;
+        if (vertical !== 0) {
+          this.eyeHeight = THREE.MathUtils.clamp(this.eyeHeight + vertical * 1.1 * dt, 0.75, 2.5);
+        }
+        const [cx, cz] = this.engine.clampInsideRoom(this.camPos.x + vx, this.camPos.z + vz, 0.35);
+        this.camPos.set(cx, this.eyeHeight, cz);
+        this.syncFpsCamera();
+      }
     }
 
-    // Keep teleport reticle pulse animated while hovered
     if (this.teleportVisual.reticle.visible) {
       const p = this.teleportVisual.reticle.position;
-      this.teleportVisual.showReticle(p.x, p.y, p.z, true, now / 1000);
+      this.teleportVisual.showReticle(p.x, p.y, p.z, true, now / 1000, this.aimingTeleportYaw);
     }
   }
 }

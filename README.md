@@ -1,10 +1,17 @@
 # Atelier VR — WebXR Interior Design Studio
 
-A realistic WebXR + Three.js + TypeScript interior design studio where users teleport into their home at true 1:1 scale, showcase products from company catalogs, and freely customize every product's color, material, size, placement, wall colors/finishes, floor materials, room dimensions, and physical daylight.
+**Live Browser & VR Preview:** https://ursudavid.github.io/vr/
+
+A high-performance WebXR + Three.js + TypeScript interior design studio where users teleport into their home at true 1:1 scale, showcase products from company catalogs, and freely customize every product's color, material, size, placement, wall colors/finishes, floor materials, room dimensions, and physical daylight.
 
 ## Features
 
-- **Photorealistic PBR Rendering**: AgX tone mapping, soft PCF sunlight shadows streaming through an architectural panoramic window with mullions, RoomEnvironment PMREM reflections, procedural tileable PBR normal/roughness/albedo maps (bouclé, velvet, linen, leather, chevron oak, walnut, marble, travertine, brushed metal, lime plaster, brick, wall panelling), and floor-perimeter contact AO.
+- **Smooth 60 FPS Photorealistic PBR Rendering**: On-demand shadow baking, AgX tone mapping, Window Portal `RectAreaLight` sky reflections, dynamic sky-synced PMREM environment reflections, volumetric sunbeams, architectural corner AO, recessed LED ceiling cove lighting, baked furniture contact shadows, and optional Ultra Bloom + Real-Time Planar Mirrors.
+- **Main Menu, Settings & Accessibility**:
+  - **Country & Region** (12 countries including Moldova, Romania, US, UK, Germany, France, Italy, Spain, Sweden, Japan, Canada, Australia) with automatic currency conversion and Metric/Imperial unit formatting.
+  - **6 Languages**: English, Română, Français, Deutsch, Español, Italiano.
+  - **Display & Graphics**: Brightness, Viewport Aspect Ratio (`Auto`, `16:9`, `21:9`, `4:3`, `1:1`), Graphics Quality (`Performance`, `Balanced 60 FPS`, `High`, `Ultra + Bloom`), Resolution Scale, Camera Lens FOV, and Live FPS Counter.
+  - **Accessibility**: UI Text Scale (`90%–130%`), High Contrast mode, Reduced Motion (instant teleports & static sky), Color Vision filters (`Protanopia`, `Deuteranopia`, `Tritanopia`), VR Snap-Turn angle & Comfort Blink.
 - **True WebXR VR + Desktop Experience**:
   - **In VR (Meta Quest / Pico / PC VR)**:
     - **Left thumbstick**: smooth walking & strafing relative to headset heading.
