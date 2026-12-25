@@ -1,52 +1,154 @@
 {
   "palettes": {
     "fabric": [
-      { "name": "Sand / Nisipiu", "hex": "#d8cbb5" },
-      { "name": "Light Grey / Gri", "hex": "#a8a49e" },
-      { "name": "Anthracite / Gri închis", "hex": "#4a4b4e" },
-      { "name": "Olive / Măsliniu", "hex": "#7f8f72" },
-      { "name": "Terracotta", "hex": "#b8674a" },
-      { "name": "Navy / Bleumarin", "hex": "#2b3a55" },
-      { "name": "Cream / Crem", "hex": "#ebe5d8" },
-      { "name": "Black / Negru", "hex": "#28282a" }
+      {
+        "name": "Sand / Nisipiu",
+        "hex": "#d8cbb5"
+      },
+      {
+        "name": "Light Grey / Gri",
+        "hex": "#a8a49e"
+      },
+      {
+        "name": "Anthracite / Gri închis",
+        "hex": "#4a4b4e"
+      },
+      {
+        "name": "Olive / Măsliniu",
+        "hex": "#7f8f72"
+      },
+      {
+        "name": "Terracotta",
+        "hex": "#b8674a"
+      },
+      {
+        "name": "Navy / Bleumarin",
+        "hex": "#2b3a55"
+      },
+      {
+        "name": "Cream / Crem",
+        "hex": "#ebe5d8"
+      },
+      {
+        "name": "Black / Negru",
+        "hex": "#28282a"
+      }
     ],
     "velvet": [
-      { "name": "Emerald / Verde", "hex": "#1f5c4a" },
-      { "name": "Midnight / Bleumarin", "hex": "#26304a" },
-      { "name": "Rust / Terracotta", "hex": "#9c4a2c" },
-      { "name": "Sand / Bej", "hex": "#d4c3aa" },
-      { "name": "Mustard", "hex": "#c4962c" }
+      {
+        "name": "Emerald / Verde",
+        "hex": "#1f5c4a"
+      },
+      {
+        "name": "Midnight / Bleumarin",
+        "hex": "#26304a"
+      },
+      {
+        "name": "Rust / Terracotta",
+        "hex": "#9c4a2c"
+      },
+      {
+        "name": "Sand / Bej",
+        "hex": "#d4c3aa"
+      },
+      {
+        "name": "Mustard",
+        "hex": "#c4962c"
+      }
     ],
     "leather": [
-      { "name": "Cognac", "hex": "#8a4b25" },
-      { "name": "Tan", "hex": "#b07a4a" },
-      { "name": "Black", "hex": "#262424" },
-      { "name": "Espresso", "hex": "#4a2e22" }
+      {
+        "name": "Cognac",
+        "hex": "#8a4b25"
+      },
+      {
+        "name": "Tan",
+        "hex": "#b07a4a"
+      },
+      {
+        "name": "Black",
+        "hex": "#262424"
+      },
+      {
+        "name": "Espresso",
+        "hex": "#4a2e22"
+      }
     ],
     "wood": [
-      { "name": "Natural Oak / Stejar", "hex": "#ffffff" },
-      { "name": "Golden Oak / Stejar auriu", "hex": "#e8d2b0" },
-      { "name": "Walnut / Nuc", "hex": "#b89f86" },
-      { "name": "White / Alb", "hex": "#f6f3ee" },
-      { "name": "Black / Negru", "hex": "#3d3a37" }
+      {
+        "name": "Natural Oak / Stejar",
+        "hex": "#ffffff"
+      },
+      {
+        "name": "Golden Oak / Stejar auriu",
+        "hex": "#e8d2b0"
+      },
+      {
+        "name": "Walnut / Nuc",
+        "hex": "#b89f86"
+      },
+      {
+        "name": "White / Alb",
+        "hex": "#f6f3ee"
+      },
+      {
+        "name": "Black / Negru",
+        "hex": "#3d3a37"
+      }
     ],
     "metal": [
-      { "name": "Matte Black / Negru", "hex": "#262628" },
-      { "name": "Brushed Steel / Oțel", "hex": "#d4d7da" },
-      { "name": "Brass / Alamă", "hex": "#c9a45c" },
-      { "name": "White / Alb", "hex": "#f2f0ec" }
+      {
+        "name": "Matte Black / Negru",
+        "hex": "#262628"
+      },
+      {
+        "name": "Brushed Steel / Oțel",
+        "hex": "#d4d7da"
+      },
+      {
+        "name": "Brass / Alamă",
+        "hex": "#c9a45c"
+      },
+      {
+        "name": "White / Alb",
+        "hex": "#f2f0ec"
+      }
     ],
     "ceramic": [
-      { "name": "Chalk / Alb", "hex": "#f2efe9" },
-      { "name": "Sand / Bej", "hex": "#d9c7a8" },
-      { "name": "Sage / Verde", "hex": "#8fa088" },
-      { "name": "Clay / Teracotă", "hex": "#b36b4c" },
-      { "name": "Anthracite / Negru", "hex": "#2b2b2b" }
+      {
+        "name": "Chalk / Alb",
+        "hex": "#f2efe9"
+      },
+      {
+        "name": "Sand / Bej",
+        "hex": "#d9c7a8"
+      },
+      {
+        "name": "Sage / Verde",
+        "hex": "#8fa088"
+      },
+      {
+        "name": "Clay / Teracotă",
+        "hex": "#b36b4c"
+      },
+      {
+        "name": "Anthracite / Negru",
+        "hex": "#2b2b2b"
+      }
     ],
     "stone": [
-      { "name": "White Marble / Marmură", "hex": "#ffffff" },
-      { "name": "Travertine / Travertin", "hex": "#e8dac6" },
-      { "name": "Nero / Negru", "hex": "#444549" }
+      {
+        "name": "White Marble / Marmură",
+        "hex": "#ffffff"
+      },
+      {
+        "name": "Travertine / Travertin",
+        "hex": "#e8dac6"
+      },
+      {
+        "name": "Nero / Negru",
+        "hex": "#444549"
+      }
     ]
   },
   "products": [
@@ -61,19 +163,57 @@
       "description": "Canapea scandinavă JYSK BALKA (214×88×80 cm) tapițată în stofă nisipie cu picioare negre.",
       "price": 259,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 5000, "RO": 1299 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 5000,
+        "RO": 1299
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Livrare & magazine Chișinău",
       "sku": "3600486",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200486644/283942.jpg",
       "url": "https://jysk.md/ro/product/canapea-balka-214x80x88cm-nisipiu-555745",
       "placement": "floor",
-      "sizes": [{ "name": "214 × 88 × 80 cm", "w": 2.14, "d": 0.88, "h": 0.8 }],
-      "colors": "fabric",
-      "materials": ["fabric", "boucle", "linen"],
-      "accentMaterials": ["metal", "oak"],
-      "accentColors": "metal"
+      "sizes": [
+        {
+          "name": "214 × 88 × 80 cm",
+          "w": 2.14,
+          "d": 0.88,
+          "h": 0.8
+        }
+      ],
+      "colors": [
+        {
+          "name": "Nisipiu / Sand (Photo)",
+          "hex": "#b8aa99"
+        },
+        {
+          "name": "Gri deschis",
+          "hex": "#a8a49e"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        },
+        {
+          "name": "Crem",
+          "hex": "#ebe5d8"
+        }
+      ],
+      "materials": [
+        "fabric",
+        "boucle",
+        "linen"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut",
+        "metal"
+      ],
+      "accentColors": "wood"
     },
     {
       "id": "md-jysk-ildved-sofa",
@@ -85,18 +225,51 @@
       "description": "Canapea extensibilă JYSK ILDVED bej (192×97×85 cm) din material textil rezistent și picioare din lemn.",
       "price": 311,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 6000, "RO": 1599 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 6000,
+        "RO": 1599
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Livrare în Moldova",
       "sku": "3644603",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200446038/223528.jpg",
       "url": "https://jysk.md/ro/product/canapea-extensibil-ildved-bej-554811",
       "placement": "floor",
-      "sizes": [{ "name": "192 × 97 × 85 cm", "w": 1.92, "d": 0.97, "h": 0.85 }],
-      "colors": "fabric",
-      "materials": ["fabric", "linen", "boucle"],
-      "accentMaterials": ["oak", "walnut", "metal"],
+      "sizes": [
+        {
+          "name": "192 × 97 × 85 cm",
+          "w": 1.92,
+          "d": 0.97,
+          "h": 0.85
+        }
+      ],
+      "colors": [
+        {
+          "name": "Bej-Gri (Photo)",
+          "hex": "#a9a6a1"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        }
+      ],
+      "materials": [
+        "fabric",
+        "linen",
+        "boucle"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
     {
@@ -109,23 +282,51 @@
       "description": "Canapea extensibilă JYSK HARNDRUP (210×92×85 cm) cu tapițerie bleumarin și picioare din stejar masiv.",
       "price": 337,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 6499, "RO": 1699 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 6499,
+        "RO": 1699
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · JYSK Chișinău",
       "sku": "3608242",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200082424/113568.jpg",
       "url": "https://jysk.md/ro/product/canapea-extensibil-harndrup-bleumarin-4530",
       "placement": "floor",
-      "sizes": [{ "name": "210 × 92 × 85 cm", "w": 2.1, "d": 0.92, "h": 0.85 }],
-      "colors": [
-        { "name": "Bleumarin", "hex": "#2b3a55" },
-        { "name": "Gri", "hex": "#8b8985" },
-        { "name": "Nisipiu", "hex": "#d8cbb5" }
+      "sizes": [
+        {
+          "name": "210 × 92 × 85 cm",
+          "w": 2.1,
+          "d": 0.92,
+          "h": 0.85
+        }
       ],
-      "materials": ["fabric", "velvet"],
-      "accentMaterials": ["oak", "walnut"],
-      "accentColors": "wood"
+      "colors": [
+        {
+          "name": "Bleumarin (Photo)",
+          "hex": "#23334c"
+        },
+        {
+          "name": "Gri",
+          "hex": "#8b8985"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        }
+      ],
+      "materials": [
+        "fabric",
+        "velvet"
+      ],
+      "accentMaterials": [
+        "metal",
+        "oak"
+      ],
+      "accentColors": "metal"
     },
     {
       "id": "md-tandem-milano-sectional",
@@ -138,8 +339,14 @@
       "description": "Colțar modular TANDEM Milano fabricat în Chișinău (240×175×65 cm), siluetă joasă modernă, tapițerie la alegere.",
       "price": 1290,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 24900, "RO": 6450 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 24900,
+        "RO": 6450
+      },
       "availability": "made_to_order",
       "stockNote": "La comandă · Showroom Chișinău (6 locații)",
       "sku": "TDM-MILANO",
@@ -147,12 +354,55 @@
       "url": "https://tandem.md/ro/product/canapele/milano-2/",
       "placement": "floor",
       "sizes": [
-        { "name": "240 × 175 × 65 cm", "w": 2.4, "d": 1.75, "h": 0.65, "price": 1290 },
-        { "name": "290 × 180 × 65 cm", "w": 2.9, "d": 1.8, "h": 0.65, "price": 1590 }
+        {
+          "name": "240 × 175 × 65 cm",
+          "w": 2.4,
+          "d": 1.75,
+          "h": 0.65,
+          "price": 1290
+        },
+        {
+          "name": "290 × 180 × 65 cm",
+          "w": 2.9,
+          "d": 1.8,
+          "h": 0.65,
+          "price": 1590
+        }
       ],
-      "colors": "fabric",
-      "materials": ["boucle", "velvet", "fabric", "linen", "leather"],
-      "accentMaterials": ["metal", "walnut", "oak"],
+      "colors": [
+        {
+          "name": "Greige / Nisipiu (Photo)",
+          "hex": "#c8bfb0"
+        },
+        {
+          "name": "Crem",
+          "hex": "#ebe5d8"
+        },
+        {
+          "name": "Gri",
+          "hex": "#9c9993"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        },
+        {
+          "name": "Măsliniu",
+          "hex": "#7f8f72"
+        }
+      ],
+      "materials": [
+        "boucle",
+        "velvet",
+        "fabric",
+        "linen",
+        "leather"
+      ],
+      "accentMaterials": [
+        "metal",
+        "walnut",
+        "oak"
+      ],
       "accentColors": "metal"
     },
     {
@@ -166,8 +416,12 @@
       "description": "Colțar extensibil premium produs la Fabrica de Mobilă Confort Chișinău cu mecanism rezistent și stofă moale.",
       "price": 2029,
       "currency": "EUR",
-      "countries": ["MD"],
-      "localPrices": { "MD": 39156 },
+      "countries": [
+        "MD"
+      ],
+      "localPrices": {
+        "MD": 39156
+      },
       "availability": "made_to_order",
       "stockNote": "Disponibil la comandă · Fabrica Confort Chișinău",
       "sku": "CNF-MILAN",
@@ -175,11 +429,43 @@
       "url": "https://confort.md/ro/coltare",
       "placement": "floor",
       "sizes": [
-        { "name": "265 × 175 × 84 cm", "w": 2.65, "d": 1.75, "h": 0.84, "price": 2029 }
+        {
+          "name": "265 × 175 × 84 cm",
+          "w": 2.65,
+          "d": 1.75,
+          "h": 0.84,
+          "price": 2029
+        }
       ],
-      "colors": "fabric",
-      "materials": ["velvet", "fabric", "boucle", "leather"],
-      "accentMaterials": ["walnut", "oak", "metal"],
+      "colors": [
+        {
+          "name": "Terracotta Rose (Photo)",
+          "hex": "#9f5c5c"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri",
+          "hex": "#8b8985"
+        },
+        {
+          "name": "Bleumarin",
+          "hex": "#2b3a55"
+        }
+      ],
+      "materials": [
+        "velvet",
+        "fabric",
+        "boucle",
+        "leather"
+      ],
+      "accentMaterials": [
+        "walnut",
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -193,22 +479,50 @@
       "description": "Colțar scandinav JYSK HELLERUP gri cu șezlong reversibil (230×150×83 cm), disponibil în magazinele JYSK Moldova.",
       "price": 415,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 8000, "RO": 2099 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 8000,
+        "RO": 2099
+      },
       "availability": "in_stock",
       "stockNote": "Disponibil în magazin · JYSK Moldova",
       "sku": "3625651",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200256513/251792.jpg",
       "url": "https://jysk.md/ro/category/canapele-extensibile-139",
       "placement": "floor",
-      "sizes": [{ "name": "230 × 150 × 83 cm", "w": 2.3, "d": 1.5, "h": 0.83 }],
-      "colors": [
-        { "name": "Gri", "hex": "#8c8b89" },
-        { "name": "Nisipiu", "hex": "#d8cbb5" },
-        { "name": "Gri închis", "hex": "#4a4b4e" }
+      "sizes": [
+        {
+          "name": "230 × 150 × 83 cm",
+          "w": 2.3,
+          "d": 1.5,
+          "h": 0.83
+        }
       ],
-      "materials": ["fabric", "linen"],
-      "accentMaterials": ["oak", "metal"],
+      "colors": [
+        {
+          "name": "Gri",
+          "hex": "#8c8b89"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri închis",
+          "hex": "#4a4b4e"
+        }
+      ],
+      "materials": [
+        "fabric",
+        "linen"
+      ],
+      "accentMaterials": [
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -221,22 +535,51 @@
       "description": "Fotoliu compact scandinav JYSK UDSBJERG (66×68×84 cm) din catifea/stofă bej cu picioare din stejar masiv.",
       "price": 96,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1850, "RO": 499 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1850,
+        "RO": 499
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Livrare & magazine Chișinău",
       "sku": "3650085",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200309018/237487.jpg",
       "url": "https://jysk.md/ro/product/fotoliu-udsbjerg-bej-381896",
       "placement": "floor",
-      "sizes": [{ "name": "66 × 68 × 84 cm", "w": 0.66, "d": 0.68, "h": 0.84 }],
-      "colors": [
-        { "name": "Bej", "hex": "#d5c6b0" },
-        { "name": "Verde", "hex": "#285848" },
-        { "name": "Gri închis", "hex": "#4b4c50" }
+      "sizes": [
+        {
+          "name": "66 × 68 × 84 cm",
+          "w": 0.66,
+          "d": 0.68,
+          "h": 0.84
+        }
       ],
-      "materials": ["velvet", "fabric", "boucle"],
-      "accentMaterials": ["oak", "walnut"],
+      "colors": [
+        {
+          "name": "Bej / Oatmeal (Photo)",
+          "hex": "#cec6bc"
+        },
+        {
+          "name": "Gri",
+          "hex": "#9c9993"
+        },
+        {
+          "name": "Verde",
+          "hex": "#4b6255"
+        }
+      ],
+      "materials": [
+        "velvet",
+        "fabric",
+        "boucle"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
     {
@@ -250,21 +593,51 @@
       "description": "Fotoliu lounge cu spătar înalt JYSK HVILSTED (72×98×118 cm) tapițat în pluș bouclé crem.",
       "price": 223,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 4299, "RO": 1099 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 4299,
+        "RO": 1099
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · JYSK Moldova",
       "sku": "3640200",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200259779/237463.jpg",
       "url": "https://jysk.md/ro/product/fotoliu-taburet-hvilsted-plu-at-crem-329832",
       "placement": "floor",
-      "sizes": [{ "name": "72 × 98 × 118 cm", "w": 0.72, "d": 0.98, "h": 1.18 }],
-      "colors": [
-        { "name": "Crem", "hex": "#ebe4d6" },
-        { "name": "Gri", "hex": "#9a958e" }
+      "sizes": [
+        {
+          "name": "72 × 98 × 118 cm",
+          "w": 0.72,
+          "d": 0.98,
+          "h": 1.18
+        }
       ],
-      "materials": ["boucle", "fabric", "velvet"],
-      "accentMaterials": ["oak", "metal"],
+      "colors": [
+        {
+          "name": "Crem Plușat (Photo)",
+          "hex": "#e5e1d8"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri",
+          "hex": "#a8a49e"
+        }
+      ],
+      "materials": [
+        "boucle",
+        "wool",
+        "fabric"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
     {
@@ -277,22 +650,50 @@
       "description": "Scaun de dining JYSK ADSLEV cu cotiere, șezut și spătar tapițat bej sau măsliniu și picioare din stejar.",
       "price": 93,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1799, "RO": 449 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1799,
+        "RO": 449
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Livrare & magazine Moldova",
       "sku": "3615334",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200153343/257239.jpg",
       "url": "https://jysk.md/ro/product/scaun-adslev-bej-stejar-110044",
       "placement": "floor",
-      "sizes": [{ "name": "54 × 58 × 82 cm", "w": 0.54, "d": 0.58, "h": 0.82 }],
-      "colors": [
-        { "name": "Bej", "hex": "#d8cbb5" },
-        { "name": "Măsliniu", "hex": "#6f7d5d" },
-        { "name": "Gri închis", "hex": "#4a4b4e" }
+      "sizes": [
+        {
+          "name": "54 × 58 × 82 cm",
+          "w": 0.54,
+          "d": 0.58,
+          "h": 0.82
+        }
       ],
-      "materials": ["fabric", "velvet"],
-      "accentMaterials": ["oak", "walnut"],
+      "colors": [
+        {
+          "name": "Bej / Stejar (Photo)",
+          "hex": "#d5cdc1"
+        },
+        {
+          "name": "Gri",
+          "hex": "#9c9993"
+        },
+        {
+          "name": "Verde",
+          "hex": "#5a6e5c"
+        }
+      ],
+      "materials": [
+        "fabric",
+        "velvet"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
     {
@@ -305,18 +706,50 @@
       "description": "Scaun de dining JYSK PEBRINGE cu tapițerie din catifea verde smarald și picioare negre din oțel.",
       "price": 93,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1799, "RO": 449 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1799,
+        "RO": 449
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · JYSK Moldova",
       "sku": "3648670",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200486707/258821.jpg",
       "url": "https://jysk.md/ro/product/scaun-pebringe-catifea-verde-negru-555584",
       "placement": "floor",
-      "sizes": [{ "name": "50 × 56 × 81 cm", "w": 0.5, "d": 0.56, "h": 0.81 }],
-      "colors": "velvet",
-      "materials": ["velvet", "fabric"],
-      "accentMaterials": ["metal", "brass"],
+      "sizes": [
+        {
+          "name": "50 × 56 × 81 cm",
+          "w": 0.5,
+          "d": 0.56,
+          "h": 0.81
+        }
+      ],
+      "colors": [
+        {
+          "name": "Catifea Verde (Photo)",
+          "hex": "#234033"
+        },
+        {
+          "name": "Gri",
+          "hex": "#7d7d80"
+        },
+        {
+          "name": "Bleumarin",
+          "hex": "#26304a"
+        }
+      ],
+      "materials": [
+        "velvet",
+        "fabric"
+      ],
+      "accentMaterials": [
+        "metal",
+        "oak"
+      ],
       "accentColors": "metal"
     },
     {
@@ -329,18 +762,50 @@
       "description": "Măsuță de cafea JYSK LUNDUM (110×60×42 cm) cu blat cu aspect de marmură albă și cadru negru.",
       "price": 103,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1999, "RO": 499 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1999,
+        "RO": 499
+      },
       "availability": "in_store_only",
       "stockNote": "Disponibil în magazinele JYSK Moldova",
       "sku": "3648665",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200486656/15-removebg-preview.jpg",
       "url": "https://jysk.md/ro/product/masu-cafea-lundum-60x110x42cm-marmura-555772",
       "placement": "floor",
-      "sizes": [{ "name": "110 × 60 × 42 cm", "w": 1.1, "d": 0.6, "h": 0.42 }],
-      "colors": "stone",
-      "materials": ["marble", "travertine", "oak"],
-      "accentMaterials": ["metal", "brass"],
+      "sizes": [
+        {
+          "name": "110 × 60 × 42 cm",
+          "w": 1.1,
+          "d": 0.6,
+          "h": 0.42
+        }
+      ],
+      "colors": [
+        {
+          "name": "Travertin (Photo)",
+          "hex": "#dfd5c5"
+        },
+        {
+          "name": "Marmură Albă",
+          "hex": "#f2efe9"
+        },
+        {
+          "name": "Nero",
+          "hex": "#444549"
+        }
+      ],
+      "materials": [
+        "marble",
+        "concrete"
+      ],
+      "accentMaterials": [
+        "metal",
+        "brass"
+      ],
       "accentColors": "metal"
     },
     {
@@ -353,18 +818,38 @@
       "description": "Măsuță de cafea JYSK DAUGBJERG (120×60×45 cm) din furnir de stejar auriu cu blat rabatabil și raft inferior.",
       "price": 140,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 2699, "RO": 699 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 2699,
+        "RO": 699
+      },
       "availability": "in_store_only",
       "stockNote": "Disponibil în magazinele JYSK Moldova",
       "sku": "3638900",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200389006/263807.jpg",
       "url": "https://jysk.md/ro/product/m-su-cafea-daugbjerg-120-blat-rabatabil-stejar-auriu-471314",
       "placement": "floor",
-      "sizes": [{ "name": "120 × 60 × 45 cm", "w": 1.2, "d": 0.6, "h": 0.45 }],
+      "sizes": [
+        {
+          "name": "120 × 60 × 45 cm",
+          "w": 1.2,
+          "d": 0.6,
+          "h": 0.45
+        }
+      ],
       "colors": "wood",
-      "materials": ["oak", "walnut", "ash"],
-      "accentMaterials": ["oak", "metal"],
+      "materials": [
+        "oak",
+        "walnut",
+        "ash"
+      ],
+      "accentMaterials": [
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -378,18 +863,46 @@
       "description": "Măsuță laterală rotundă JYSK LUNDEBORG (Ø38×50 cm) cu finisaj modern de travertin natural.",
       "price": 62,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1199, "RO": 299 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1199,
+        "RO": 299
+      },
       "availability": "in_store_only",
       "stockNote": "Disponibil în magazinele JYSK Moldova",
       "sku": "3638919",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200389190/263815.jpg",
       "url": "https://jysk.md/ro/product/m-su-cafea-lundeborg-38x50-asp-travertin-471496",
       "placement": "floor",
-      "sizes": [{ "name": "Ø 38 × 50 cm", "w": 0.38, "d": 0.38, "h": 0.5 }],
-      "colors": "stone",
-      "materials": ["travertine", "marble"],
-      "accentMaterials": ["travertine", "marble"],
+      "sizes": [
+        {
+          "name": "Ø 38 × 50 cm",
+          "w": 0.38,
+          "d": 0.38,
+          "h": 0.5
+        }
+      ],
+      "colors": [
+        {
+          "name": "Travertin (Photo)",
+          "hex": "#e2d8c7"
+        },
+        {
+          "name": "Marmură Albă",
+          "hex": "#f2efe9"
+        }
+      ],
+      "materials": [
+        "marble",
+        "concrete"
+      ],
+      "accentMaterials": [
+        "travertine",
+        "marble"
+      ],
       "accentColors": "stone"
     },
     {
@@ -402,8 +915,14 @@
       "description": "Masă dining extensibilă JYSK JUNGEN stejar auriu (80×80 cm sau extinsă 160×80×76 cm).",
       "price": 155,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 2999, "RO": 749 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 2999,
+        "RO": 749
+      },
       "availability": "in_store_only",
       "stockNote": "Disponibil în magazin · JYSK Moldova",
       "sku": "3637753",
@@ -411,12 +930,31 @@
       "url": "https://jysk.md/ro/product/mas-jungen-80x80-160-stejar-auriu-456454",
       "placement": "floor",
       "sizes": [
-        { "name": "160 × 80 × 76 cm", "w": 1.6, "d": 0.8, "h": 0.76, "price": 155 },
-        { "name": "80 × 80 × 76 cm (pliată)", "w": 0.8, "d": 0.8, "h": 0.76, "price": 155 }
+        {
+          "name": "160 × 80 × 76 cm",
+          "w": 1.6,
+          "d": 0.8,
+          "h": 0.76,
+          "price": 155
+        },
+        {
+          "name": "80 × 80 × 76 cm (pliată)",
+          "w": 0.8,
+          "d": 0.8,
+          "h": 0.76,
+          "price": 155
+        }
       ],
       "colors": "wood",
-      "materials": ["oak", "walnut", "ash"],
-      "accentMaterials": ["oak", "metal"],
+      "materials": [
+        "oak",
+        "walnut",
+        "ash"
+      ],
+      "accentMaterials": [
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -429,8 +967,14 @@
       "description": "Cadru de pat JYSK LIMFJORDEN 160×200 cm cu 3 sertare de depozitare, finisaj stejar natur.",
       "price": 259,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 5000, "RO": 1299 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 5000,
+        "RO": 1299
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · JYSK Moldova",
       "sku": "3630896",
@@ -438,12 +982,31 @@
       "url": "https://jysk.md/ro/product/cadru-pat-limfjorden-160x200-3-sertare-stejar-381840",
       "placement": "floor",
       "sizes": [
-        { "name": "160 × 200 cm", "w": 1.68, "d": 2.08, "h": 0.98, "price": 259 },
-        { "name": "180 × 200 cm", "w": 1.88, "d": 2.08, "h": 0.98, "price": 299 }
+        {
+          "name": "160 × 200 cm",
+          "w": 1.68,
+          "d": 2.08,
+          "h": 0.98,
+          "price": 259
+        },
+        {
+          "name": "180 × 200 cm",
+          "w": 1.88,
+          "d": 2.08,
+          "h": 0.98,
+          "price": 299
+        }
       ],
       "colors": "wood",
-      "materials": ["oak", "walnut", "ash"],
-      "accentMaterials": ["oak", "metal"],
+      "materials": [
+        "oak",
+        "walnut",
+        "ash"
+      ],
+      "accentMaterials": [
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -456,8 +1019,14 @@
       "description": "Pat matrimonial tapițat TANDEM Soft produs în Chișinău, tăblie moale matlasată, dimensiuni 160×200 / 180×200 cm.",
       "price": 740,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 14300, "RO": 3690 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 14300,
+        "RO": 3690
+      },
       "availability": "made_to_order",
       "stockNote": "La comandă · Fabrica TANDEM Chișinău",
       "sku": "TDM-SOFT",
@@ -465,12 +1034,50 @@
       "url": "https://tandem.md/ro/product/paturi/soft/",
       "placement": "floor",
       "sizes": [
-        { "name": "160 × 200 cm", "w": 1.72, "d": 2.14, "h": 1.12, "price": 740 },
-        { "name": "180 × 200 cm", "w": 1.92, "d": 2.14, "h": 1.12, "price": 820 }
+        {
+          "name": "160 × 200 cm",
+          "w": 1.72,
+          "d": 2.14,
+          "h": 1.12,
+          "price": 740
+        },
+        {
+          "name": "180 × 200 cm",
+          "w": 1.92,
+          "d": 2.14,
+          "h": 1.12,
+          "price": 820
+        }
       ],
-      "colors": "fabric",
-      "materials": ["boucle", "linen", "velvet", "fabric"],
-      "accentMaterials": ["oak", "walnut", "metal"],
+      "colors": [
+        {
+          "name": "Alb / Ivory (Photo)",
+          "hex": "#eceae4"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri",
+          "hex": "#a8a49e"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        }
+      ],
+      "materials": [
+        "boucle",
+        "linen",
+        "velvet",
+        "fabric"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -484,18 +1091,51 @@
       "description": "Comodă TV JYSK KRONDAL cu 2 uși și finisaj modern aspect travertin.",
       "price": 137,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 2650, "RO": 679 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 2650,
+        "RO": 679
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Livrare & magazine Moldova",
       "sku": "3638370",
-      "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200383705/263200.jpg",
+      "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200485679/284264.jpg",
       "url": "https://jysk.md/ro/search.html?terms=KRONDAL",
       "placement": "floor",
-      "sizes": [{ "name": "160 × 42 × 50 cm", "w": 1.6, "d": 0.42, "h": 0.5 }],
-      "colors": "stone",
-      "materials": ["travertine", "oak", "lacquer"],
-      "accentMaterials": ["metal", "oak"],
+      "sizes": [
+        {
+          "name": "160 × 42 × 50 cm",
+          "w": 1.6,
+          "d": 0.42,
+          "h": 0.5
+        }
+      ],
+      "colors": [
+        {
+          "name": "Travertin (Photo)",
+          "hex": "#dfd8ce"
+        },
+        {
+          "name": "Stejar",
+          "hex": "#e8d2b0"
+        },
+        {
+          "name": "Alb",
+          "hex": "#f4f2ee"
+        }
+      ],
+      "materials": [
+        "marble",
+        "oak",
+        "lacquer"
+      ],
+      "accentMaterials": [
+        "metal",
+        "oak"
+      ],
       "accentColors": "metal"
     },
     {
@@ -508,22 +1148,65 @@
       "description": "Comodă TV modulară Ambianța DUET fabricată în Moldova din PAL melaminat, montaj inclus în Chișinău.",
       "price": 175,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 3380, "RO": 870 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 3380,
+        "RO": 870
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Showroom Ambianța Chișinău (montaj inclus)",
       "sku": "AMB-DUET-TV",
-      "image": "https://ambianta.md/sizes/products/dulap-torino-sticla/torino-alb-sticla_s-640.webp",
+      "image": "https://ambianta.md/uploads/products/living-duet/duet-12.jpg",
       "url": "https://ambianta.md/living-duet",
       "placement": "floor",
       "sizes": [
-        { "name": "120 × 42 × 55 cm", "w": 1.2, "d": 0.42, "h": 0.55, "price": 145 },
-        { "name": "180 × 42 × 55 cm", "w": 1.8, "d": 0.42, "h": 0.55, "price": 175 }
+        {
+          "name": "120 × 42 × 55 cm",
+          "w": 1.2,
+          "d": 0.42,
+          "h": 0.55,
+          "price": 145
+        },
+        {
+          "name": "180 × 42 × 55 cm",
+          "w": 1.8,
+          "d": 0.42,
+          "h": 0.55,
+          "price": 175
+        }
       ],
-      "colors": "wood",
-      "materials": ["oak", "lacquer", "walnut"],
-      "accentMaterials": ["metal", "brass"],
-      "accentColors": "metal"
+      "colors": [
+        {
+          "name": "Stejar Bardolino (Photo)",
+          "hex": "#e5d5bc"
+        },
+        {
+          "name": "Alb Samoa",
+          "hex": "#f4f2ee"
+        }
+      ],
+      "materials": [
+        "oak",
+        "lacquer",
+        "walnut"
+      ],
+      "accentMaterials": [
+        "metal",
+        "brass"
+      ],
+      "accentColors": [
+        {
+          "name": "Gri / Bardolino (Photo)",
+          "hex": "#8e8d8a"
+        },
+        {
+          "name": "Alb",
+          "hex": "#f4f2ee"
+        }
+      ]
     },
     {
       "id": "md-ambianta-torino-shelf",
@@ -535,8 +1218,14 @@
       "description": "Bibliotecă modulară Ambianța TORINO produsă în Republica Moldova, finisaj stejar sau alb mat.",
       "price": 235,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 4550, "RO": 1170 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 4550,
+        "RO": 1170
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Showroom Ambianța Moldova",
       "sku": "AMB-TORINO",
@@ -544,12 +1233,39 @@
       "url": "https://ambianta.md/seturi-de-dulapuri",
       "placement": "floor",
       "sizes": [
-        { "name": "90 × 38 × 195 cm", "w": 0.9, "d": 0.38, "h": 1.95, "price": 235 },
-        { "name": "140 × 38 × 195 cm", "w": 1.4, "d": 0.38, "h": 1.95, "price": 325 }
+        {
+          "name": "90 × 38 × 195 cm",
+          "w": 0.9,
+          "d": 0.38,
+          "h": 1.95,
+          "price": 235
+        },
+        {
+          "name": "140 × 38 × 195 cm",
+          "w": 1.4,
+          "d": 0.38,
+          "h": 1.95,
+          "price": 325
+        }
       ],
-      "colors": "wood",
-      "materials": ["oak", "lacquer", "walnut"],
-      "accentMaterials": ["oak", "metal"],
+      "colors": [
+        {
+          "name": "Alb / Sticlă Fumurie (Photo)",
+          "hex": "#f4f2ee"
+        },
+        {
+          "name": "Stejar",
+          "hex": "#e5d5bc"
+        }
+      ],
+      "materials": [
+        "lacquer",
+        "oak"
+      ],
+      "accentMaterials": [
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -562,18 +1278,38 @@
       "description": "Lampadar modern JYSK KRISTOF (145 cm înălțime) cu picior din oțel periat și abajur textil luminos.",
       "price": 41,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 800, "RO": 199 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 800,
+        "RO": 199
+      },
       "availability": "in_store_only",
       "stockNote": "Disponibil în magazinele JYSK Moldova",
       "sku": "3626807",
       "image": "https://jysk.md/frontend/web/uploads//images/banner/2024/Banner%20Inside/268073.jpg",
       "url": "https://jysk.md/ro/category/l-mpi-228",
       "placement": "floor",
-      "sizes": [{ "name": "Ø 38 × 145 cm", "w": 0.38, "d": 0.38, "h": 1.45 }],
+      "sizes": [
+        {
+          "name": "Ø 38 × 145 cm",
+          "w": 0.38,
+          "d": 0.38,
+          "h": 1.45
+        }
+      ],
       "colors": "ceramic",
-      "materials": ["linen", "fabric"],
-      "accentMaterials": ["chrome", "metal", "brass"],
+      "materials": [
+        "linen",
+        "fabric"
+      ],
+      "accentMaterials": [
+        "chrome",
+        "metal",
+        "brass"
+      ],
       "accentColors": "metal"
     },
     {
@@ -586,8 +1322,14 @@
       "description": "Covor țesut moale JYSK ODON (135×190 cm sau 200×300 cm) în nuanță caldă de crem.",
       "price": 78,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1499, "RO": 379 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1499,
+        "RO": 379
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · JYSK Chișinău & livrare",
       "sku": "3619406",
@@ -595,17 +1337,50 @@
       "url": "https://jysk.md/ro/product/covor-odon-135x190-crem-167257",
       "placement": "floor",
       "sizes": [
-        { "name": "135 × 190 cm", "w": 1.9, "d": 1.35, "h": 0.015, "price": 78 },
-        { "name": "200 × 300 cm", "w": 3.0, "d": 2.0, "h": 0.015, "price": 145 }
+        {
+          "name": "135 × 190 cm",
+          "w": 1.9,
+          "d": 1.35,
+          "h": 0.015,
+          "price": 78
+        },
+        {
+          "name": "200 × 300 cm",
+          "w": 3,
+          "d": 2,
+          "h": 0.015,
+          "price": 145
+        }
       ],
       "colors": [
-        { "name": "Crem", "hex": "#ebe4d6" },
-        { "name": "Nisipiu", "hex": "#d8cbb5" },
-        { "name": "Gri deschis", "hex": "#b4b0a8" }
+        {
+          "name": "Crem / Linii Negre (Photo)",
+          "hex": "#e5dfd4"
+        },
+        {
+          "name": "Gri Deschis",
+          "hex": "#d2cfc9"
+        }
       ],
-      "materials": ["wool", "linen", "boucle"],
-      "accentMaterials": ["wool", "linen"],
-      "accentColors": "fabric"
+      "materials": [
+        "wool",
+        "linen",
+        "boucle"
+      ],
+      "accentMaterials": [
+        "wool",
+        "linen"
+      ],
+      "accentColors": [
+        {
+          "name": "Negru (Photo)",
+          "hex": "#252422"
+        },
+        {
+          "name": "Maro",
+          "hex": "#5a4636"
+        }
+      ]
     },
     {
       "id": "md-jysk-kongerslev-mirror",
@@ -617,18 +1392,38 @@
       "description": "Oglindă de perete JYSK KONGERSLEV (68×120 cm) cu ramă din stejar cald.",
       "price": 72,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1399, "RO": 349 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1399,
+        "RO": 349
+      },
       "availability": "in_store_only",
       "stockNote": "Click & Collect · În stoc la 17 magazine JYSK MD",
       "sku": "3648668",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200486689/284991.jpg",
       "url": "https://jysk.md/ro/product/oglind-kongerslev-68x120-stejar-cald-555582",
       "placement": "wall",
-      "sizes": [{ "name": "68 × 120 cm", "w": 0.68, "d": 0.035, "h": 1.2 }],
+      "sizes": [
+        {
+          "name": "68 × 120 cm",
+          "w": 0.68,
+          "d": 0.035,
+          "h": 1.2
+        }
+      ],
       "colors": "metal",
-      "materials": ["chrome"],
-      "accentMaterials": ["oak", "walnut", "metal"],
+      "materials": [
+        "chrome"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut",
+        "brass",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -642,46 +1437,102 @@
       "description": "Oglindă înaltă JYSK OBSTRUP (68×152 cm) cu ramă albă sau stejar, ideală pentru dormitor și hol.",
       "price": 67,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 1299, "RO": 329 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 1299,
+        "RO": 329
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · JYSK Moldova",
       "sku": "3606071",
       "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200060718/246242.jpg",
       "url": "https://jysk.md/ro/product/oglind-obstrup-68x152-alb-17419",
       "placement": "floor",
-      "sizes": [{ "name": "68 × 152 cm", "w": 0.68, "d": 0.04, "h": 1.52 }],
+      "sizes": [
+        {
+          "name": "68 × 152 cm",
+          "w": 0.68,
+          "d": 0.04,
+          "h": 1.52
+        }
+      ],
       "colors": "metal",
-      "materials": ["chrome"],
-      "accentMaterials": ["lacquer", "oak", "brass"],
-      "accentColors": "wood"
+      "materials": [
+        "chrome"
+      ],
+      "accentMaterials": [
+        "lacquer",
+        "metal",
+        "oak"
+      ],
+      "accentColors": [
+        {
+          "name": "Alb (Photo)",
+          "hex": "#f6f3ee"
+        },
+        {
+          "name": "Negru",
+          "hex": "#262628"
+        },
+        {
+          "name": "Stejar",
+          "hex": "#d9b98c"
+        }
+      ]
     },
     {
       "id": "md-jysk-alan-plant",
       "brand": "JYSK",
       "store": "JYSK Moldova",
-      "name": "Plantă ALAN Ø60×75 cm",
+      "name": "Plantă artificială ANDERSEN",
       "category": "Plants",
       "builder": "plant",
       "style": "monstera",
       "description": "Plantă decorativă bogată JYSK ALAN (Ø60×75 cm) în ghiveci minimalist, disponibilă în magazinele din Moldova.",
       "price": 34,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 650, "RO": 165 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 650,
+        "RO": 165
+      },
       "availability": "in_store_only",
       "stockNote": "Disponibil în magazinele JYSK Moldova",
       "sku": "3637030",
-      "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200365609/254070.jpg",
-      "url": "https://jysk.md/search.html?terms=ALAN",
+      "image": "https://jysk.md/frontend/web/uploads/product/%D0%A3%D0%A200387890/259936.jpg",
+      "url": "https://jysk.md/ro/product/plant-artificial-andersen-cu-ghiveci-470045",
       "placement": "floor",
       "sizes": [
-        { "name": "Ø 60 × 75 cm", "w": 0.6, "d": 0.6, "h": 0.75, "price": 34 },
-        { "name": "Ø 75 × 130 cm", "w": 0.75, "d": 0.75, "h": 1.3, "price": 58 }
+        {
+          "name": "Ø 60 × 75 cm",
+          "w": 0.6,
+          "d": 0.6,
+          "h": 0.75,
+          "price": 34
+        },
+        {
+          "name": "Ø 75 × 130 cm",
+          "w": 0.75,
+          "d": 0.75,
+          "h": 1.3,
+          "price": 58
+        }
       ],
       "colors": "ceramic",
-      "materials": ["ceramic", "terracotta", "rattan"],
-      "accentMaterials": ["ceramic"],
+      "materials": [
+        "ceramic",
+        "terracotta",
+        "rattan"
+      ],
+      "accentMaterials": [
+        "ceramic"
+      ],
       "accentColors": "ceramic"
     },
     {
@@ -694,20 +1545,39 @@
       "description": "Șezlong de terasă din lemn tare și pernă rezistentă la exterior, ideal pentru grădina din Moldova.",
       "price": 195,
       "currency": "EUR",
-      "countries": ["MD", "RO"],
-      "localPrices": { "MD": 3799, "RO": 949 },
+      "countries": [
+        "MD",
+        "RO"
+      ],
+      "localPrices": {
+        "MD": 3799,
+        "RO": 949
+      },
       "availability": "in_stock",
       "stockNote": "Disponibil sezonier · JYSK Moldova",
       "sku": "3710240",
       "url": "https://jysk.md/ro/category/gradina",
       "placement": "floor",
-      "sizes": [{ "name": "78 × 200 × 78 cm", "w": 0.78, "d": 2.0, "h": 0.78 }],
+      "sizes": [
+        {
+          "name": "78 × 200 × 78 cm",
+          "w": 0.78,
+          "d": 2,
+          "h": 0.78
+        }
+      ],
       "colors": "fabric",
-      "materials": ["linen", "fabric"],
-      "accentMaterials": ["oak", "walnut", "metal"],
+      "materials": [
+        "linen",
+        "fabric"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut",
+        "metal"
+      ],
       "accentColors": "wood"
     },
-
     {
       "id": "ro-mobexpert-etienne-sectional",
       "brand": "Mobexpert",
@@ -719,17 +1589,35 @@
       "description": "Colțar extensibil Mobexpert ETIENNE cu șezlong interschimbabil, tetiere ajustabile și ladă depozitare.",
       "price": 1477,
       "currency": "EUR",
-      "countries": ["RO"],
-      "localPrices": { "RO": 7355 },
+      "countries": [
+        "RO"
+      ],
+      "localPrices": {
+        "RO": 7355
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Mobexpert România",
       "sku": "MBX-ETIENNE",
       "url": "https://mobexpert.ro/collections/canapele",
       "placement": "floor",
-      "sizes": [{ "name": "268 × 175 × 85 cm", "w": 2.68, "d": 1.75, "h": 0.85 }],
+      "sizes": [
+        {
+          "name": "268 × 175 × 85 cm",
+          "w": 2.68,
+          "d": 1.75,
+          "h": 0.85
+        }
+      ],
       "colors": "fabric",
-      "materials": ["fabric", "velvet", "boucle"],
-      "accentMaterials": ["metal", "oak"],
+      "materials": [
+        "fabric",
+        "velvet",
+        "boucle"
+      ],
+      "accentMaterials": [
+        "metal",
+        "oak"
+      ],
       "accentColors": "metal"
     },
     {
@@ -743,17 +1631,36 @@
       "description": "Canapea fixă 3 locuri Mobexpert ATLANTA, tapițerie stofă premium și perne generoase.",
       "price": 1875,
       "currency": "EUR",
-      "countries": ["RO"],
-      "localPrices": { "RO": 9339 },
+      "countries": [
+        "RO"
+      ],
+      "localPrices": {
+        "RO": 9339
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Showroom Mobexpert România",
       "sku": "MBX-ATLANTA",
       "url": "https://mobexpert.ro/collections/canapele",
       "placement": "floor",
-      "sizes": [{ "name": "230 × 98 × 82 cm", "w": 2.3, "d": 0.98, "h": 0.82 }],
+      "sizes": [
+        {
+          "name": "230 × 98 × 82 cm",
+          "w": 2.3,
+          "d": 0.98,
+          "h": 0.82
+        }
+      ],
       "colors": "fabric",
-      "materials": ["fabric", "velvet", "leather"],
-      "accentMaterials": ["walnut", "oak", "metal"],
+      "materials": [
+        "fabric",
+        "velvet",
+        "leather"
+      ],
+      "accentMaterials": [
+        "walnut",
+        "oak",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -766,23 +1673,45 @@
       "description": "Pat matrimonial tapițat Mobexpert MAJESTIC 160×200 cm cu somieră rabatabilă și ladă de depozitare.",
       "price": 860,
       "currency": "EUR",
-      "countries": ["RO"],
-      "localPrices": { "RO": 4290 },
+      "countries": [
+        "RO"
+      ],
+      "localPrices": {
+        "RO": 4290
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Mobexpert România",
       "sku": "MBX-MAJESTIC",
       "url": "https://mobexpert.ro/collections/paturi",
       "placement": "floor",
       "sizes": [
-        { "name": "160 × 200 cm", "w": 1.72, "d": 2.15, "h": 1.16, "price": 860 },
-        { "name": "180 × 200 cm", "w": 1.92, "d": 2.15, "h": 1.16, "price": 960 }
+        {
+          "name": "160 × 200 cm",
+          "w": 1.72,
+          "d": 2.15,
+          "h": 1.16,
+          "price": 860
+        },
+        {
+          "name": "180 × 200 cm",
+          "w": 1.92,
+          "d": 2.15,
+          "h": 1.16,
+          "price": 960
+        }
       ],
       "colors": "fabric",
-      "materials": ["velvet", "fabric", "boucle"],
-      "accentMaterials": ["oak", "walnut"],
+      "materials": [
+        "velvet",
+        "fabric",
+        "boucle"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
-
     {
       "id": "intl-ikea-kivik-sofa",
       "brand": "IKEA",
@@ -794,20 +1723,60 @@
       "description": "Iconic IKEA KIVIK 3-seat sofa (228×95×83 cm) with deep pocket-spring cushions and wide low armrests.",
       "price": 799,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
-      "localPrices": { "US": 899, "RO": 3499, "GB": 749, "SE": 7995, "JP": 89990, "CA": 1099, "AU": 1199 },
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
+      "localPrices": {
+        "US": 899,
+        "RO": 3499,
+        "GB": 749,
+        "SE": 7995,
+        "JP": 89990,
+        "CA": 1099,
+        "AU": 1199
+      },
       "availability": "in_stock",
       "stockNote": "In stock · Delivery & IKEA stores",
       "sku": "394.405.93",
       "url": "https://www.ikea.com/us/en/p/kivik-sofa-tibbleby-beige-gray-s39440593/",
       "placement": "floor",
       "sizes": [
-        { "name": "228 × 95 × 83 cm", "w": 2.28, "d": 0.95, "h": 0.83, "price": 799 },
-        { "name": "280 × 95 × 83 cm (4-seat)", "w": 2.8, "d": 0.95, "h": 0.83, "price": 999 }
+        {
+          "name": "228 × 95 × 83 cm",
+          "w": 2.28,
+          "d": 0.95,
+          "h": 0.83,
+          "price": 799
+        },
+        {
+          "name": "280 × 95 × 83 cm (4-seat)",
+          "w": 2.8,
+          "d": 0.95,
+          "h": 0.83,
+          "price": 999
+        }
       ],
       "colors": "fabric",
-      "materials": ["fabric", "linen", "boucle", "velvet"],
-      "accentMaterials": ["metal", "oak"],
+      "materials": [
+        "fabric",
+        "linen",
+        "boucle",
+        "velvet"
+      ],
+      "accentMaterials": [
+        "metal",
+        "oak"
+      ],
       "accentColors": "metal"
     },
     {
@@ -821,16 +1790,42 @@
       "description": "Deep airy IKEA SÖDERHAMN sectional sofa with slim metal legs and loose feather-feel back cushions.",
       "price": 1249,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Online & Stores",
       "sku": "792.843.65",
       "url": "https://www.ikea.com/us/en/cat/soederhamn-series-22178/",
       "placement": "floor",
-      "sizes": [{ "name": "291 × 151 × 83 cm", "w": 2.91, "d": 1.51, "h": 0.83 }],
+      "sizes": [
+        {
+          "name": "291 × 151 × 83 cm",
+          "w": 2.91,
+          "d": 1.51,
+          "h": 0.83
+        }
+      ],
       "colors": "fabric",
-      "materials": ["fabric", "linen", "boucle"],
-      "accentMaterials": ["chrome", "metal"],
+      "materials": [
+        "fabric",
+        "linen",
+        "boucle"
+      ],
+      "accentMaterials": [
+        "chrome",
+        "metal"
+      ],
       "accentColors": "metal"
     },
     {
@@ -844,16 +1839,42 @@
       "description": "Classic IKEA STRANDMON wingback armchair (82×96×101 cm) with high neck support and turned timber legs.",
       "price": 299,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "903.598.29",
       "url": "https://www.ikea.com/us/en/cat/strandmon-series-28188/",
       "placement": "floor",
-      "sizes": [{ "name": "82 × 96 × 101 cm", "w": 0.82, "d": 0.96, "h": 1.01 }],
+      "sizes": [
+        {
+          "name": "82 × 96 × 101 cm",
+          "w": 0.82,
+          "d": 0.96,
+          "h": 1.01
+        }
+      ],
       "colors": "velvet",
-      "materials": ["velvet", "fabric", "leather"],
-      "accentMaterials": ["walnut", "oak"],
+      "materials": [
+        "velvet",
+        "fabric",
+        "leather"
+      ],
+      "accentMaterials": [
+        "walnut",
+        "oak"
+      ],
       "accentColors": "wood"
     },
     {
@@ -866,16 +1887,41 @@
       "description": "Signature IKEA STOCKHOLM coffee table (180×59×40 cm) in rich walnut veneer with lower slatted shelf.",
       "price": 249,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "702.397.10",
       "url": "https://www.ikea.com/us/en/p/stockholm-coffee-table-walnut-veneer-70239710/",
       "placement": "floor",
-      "sizes": [{ "name": "180 × 59 × 40 cm", "w": 1.8, "d": 0.59, "h": 0.4 }],
+      "sizes": [
+        {
+          "name": "180 × 59 × 40 cm",
+          "w": 1.8,
+          "d": 0.59,
+          "h": 0.4
+        }
+      ],
       "colors": "wood",
-      "materials": ["walnut", "oak"],
-      "accentMaterials": ["walnut", "oak"],
+      "materials": [
+        "walnut",
+        "oak"
+      ],
+      "accentMaterials": [
+        "walnut",
+        "oak"
+      ],
       "accentColors": "wood"
     },
     {
@@ -888,19 +1934,49 @@
       "description": "Thick oak-veneer plank dining table IKEA MÖRBYLÅNGA (220×100×75 cm) seating 6–8 guests.",
       "price": 799,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Delivery",
       "sku": "202.937.66",
       "url": "https://www.ikea.com/us/en/p/moerbylanga-table-oak-veneer-brown-stained-20293766/",
       "placement": "floor",
       "sizes": [
-        { "name": "220 × 100 × 75 cm", "w": 2.2, "d": 1.0, "h": 0.75, "price": 799 },
-        { "name": "140 × 85 × 75 cm", "w": 1.4, "d": 0.85, "h": 0.75, "price": 599 }
+        {
+          "name": "220 × 100 × 75 cm",
+          "w": 2.2,
+          "d": 1,
+          "h": 0.75,
+          "price": 799
+        },
+        {
+          "name": "140 × 85 × 75 cm",
+          "w": 1.4,
+          "d": 0.85,
+          "h": 0.75,
+          "price": 599
+        }
       ],
       "colors": "wood",
-      "materials": ["oak", "walnut"],
-      "accentMaterials": ["oak", "walnut"],
+      "materials": [
+        "oak",
+        "walnut"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
     {
@@ -913,19 +1989,50 @@
       "description": "Clean architectural IKEA MALM high bed frame (160×200 / 180×200 cm) in natural oak or white veneer.",
       "price": 299,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "790.094.75",
       "url": "https://www.ikea.com/us/en/cat/malm-series-07468/",
       "placement": "floor",
       "sizes": [
-        { "name": "160 × 200 cm", "w": 1.76, "d": 2.09, "h": 1.0, "price": 299 },
-        { "name": "180 × 200 cm", "w": 1.96, "d": 2.09, "h": 1.0, "price": 349 }
+        {
+          "name": "160 × 200 cm",
+          "w": 1.76,
+          "d": 2.09,
+          "h": 1,
+          "price": 299
+        },
+        {
+          "name": "180 × 200 cm",
+          "w": 1.96,
+          "d": 2.09,
+          "h": 1,
+          "price": 349
+        }
       ],
       "colors": "wood",
-      "materials": ["oak", "walnut", "lacquer"],
-      "accentMaterials": ["oak", "walnut"],
+      "materials": [
+        "oak",
+        "walnut",
+        "lacquer"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut"
+      ],
       "accentColors": "wood"
     },
     {
@@ -938,19 +2045,50 @@
       "description": "World-famous IKEA BILLY bookcase (80×28×202 cm) with adjustable shelves.",
       "price": 79,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "002.638.50",
       "url": "https://www.ikea.com/us/en/cat/billy-series-28102/",
       "placement": "floor",
       "sizes": [
-        { "name": "80 × 28 × 202 cm", "w": 0.8, "d": 0.28, "h": 2.02, "price": 79 },
-        { "name": "160 × 28 × 202 cm", "w": 1.6, "d": 0.28, "h": 2.02, "price": 158 }
+        {
+          "name": "80 × 28 × 202 cm",
+          "w": 0.8,
+          "d": 0.28,
+          "h": 2.02,
+          "price": 79
+        },
+        {
+          "name": "160 × 28 × 202 cm",
+          "w": 1.6,
+          "d": 0.28,
+          "h": 2.02,
+          "price": 158
+        }
       ],
       "colors": "wood",
-      "materials": ["oak", "walnut", "lacquer"],
-      "accentMaterials": ["oak", "lacquer"],
+      "materials": [
+        "oak",
+        "walnut",
+        "lacquer"
+      ],
+      "accentMaterials": [
+        "oak",
+        "lacquer"
+      ],
       "accentColors": "wood"
     },
     {
@@ -964,16 +2102,42 @@
       "description": "Modular IKEA BESTÅ low TV & media unit (180×42×48 cm) with clean handleless doors.",
       "price": 245,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "294.205.52",
       "url": "https://www.ikea.com/us/en/cat/besta-system-46053/",
       "placement": "floor",
-      "sizes": [{ "name": "180 × 42 × 48 cm", "w": 1.8, "d": 0.42, "h": 0.48 }],
+      "sizes": [
+        {
+          "name": "180 × 42 × 48 cm",
+          "w": 1.8,
+          "d": 0.42,
+          "h": 0.48
+        }
+      ],
       "colors": "wood",
-      "materials": ["oak", "walnut", "lacquer"],
-      "accentMaterials": ["metal", "oak"],
+      "materials": [
+        "oak",
+        "walnut",
+        "lacquer"
+      ],
+      "accentMaterials": [
+        "metal",
+        "oak"
+      ],
       "accentColors": "metal"
     },
     {
@@ -986,16 +2150,42 @@
       "description": "Hand-woven IKEA SINNERLIG pendant lamp (Ø50 cm) casting warm ambient architectural light.",
       "price": 69,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "703.150.30",
       "url": "https://www.ikea.com/us/en/p/sinnerlig-pendant-lamp-bamboo-handmade-70315030/",
       "placement": "ceiling",
-      "sizes": [{ "name": "Ø 50 × 90 cm", "w": 0.5, "d": 0.5, "h": 0.9 }],
+      "sizes": [
+        {
+          "name": "Ø 50 × 90 cm",
+          "w": 0.5,
+          "d": 0.5,
+          "h": 0.9
+        }
+      ],
       "colors": "wood",
-      "materials": ["rattan", "brass", "metal"],
-      "accentMaterials": ["metal", "brass"],
+      "materials": [
+        "rattan",
+        "brass",
+        "metal"
+      ],
+      "accentMaterials": [
+        "metal",
+        "brass"
+      ],
       "accentColors": "metal"
     },
     {
@@ -1008,19 +2198,49 @@
       "description": "Natural woven IKEA LOHALS rug (200×300 cm) adding warm organic texture to living & dining rooms.",
       "price": 169,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "002.773.95",
       "url": "https://www.ikea.com/us/en/p/lohals-rug-flatwoven-natural-00277395/",
       "placement": "floor",
       "sizes": [
-        { "name": "200 × 300 cm", "w": 3.0, "d": 2.0, "h": 0.015, "price": 169 },
-        { "name": "160 × 230 cm", "w": 2.3, "d": 1.6, "h": 0.015, "price": 119 }
+        {
+          "name": "200 × 300 cm",
+          "w": 3,
+          "d": 2,
+          "h": 0.015,
+          "price": 169
+        },
+        {
+          "name": "160 × 230 cm",
+          "w": 2.3,
+          "d": 1.6,
+          "h": 0.015,
+          "price": 119
+        }
       ],
       "colors": "fabric",
-      "materials": ["wool", "linen"],
-      "accentMaterials": ["wool", "linen"],
+      "materials": [
+        "wool",
+        "linen"
+      ],
+      "accentMaterials": [
+        "wool",
+        "linen"
+      ],
       "accentColors": "fabric"
     },
     {
@@ -1034,19 +2254,48 @@
       "description": "Minimalist IKEA LINDBYN round wall mirror (Ø80 cm) with thin matte black or brass aluminum frame.",
       "price": 69,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "505.061.20",
       "url": "https://www.ikea.com/us/en/p/lindbyn-mirror-black-50506120/",
       "placement": "wall",
       "sizes": [
-        { "name": "Ø 80 cm", "w": 0.8, "d": 0.03, "h": 0.8, "price": 69 },
-        { "name": "Ø 110 cm", "w": 1.1, "d": 0.03, "h": 1.1, "price": 99 }
+        {
+          "name": "Ø 80 cm",
+          "w": 0.8,
+          "d": 0.03,
+          "h": 0.8,
+          "price": 69
+        },
+        {
+          "name": "Ø 110 cm",
+          "w": 1.1,
+          "d": 0.03,
+          "h": 1.1,
+          "price": 99
+        }
       ],
       "colors": "metal",
-      "materials": ["chrome"],
-      "accentMaterials": ["metal", "brass"],
+      "materials": [
+        "chrome"
+      ],
+      "accentMaterials": [
+        "metal",
+        "brass"
+      ],
       "accentColors": "metal"
     },
     {
@@ -1060,16 +2309,41 @@
       "description": "Lifelike IKEA FEJKA Monstera indoor plant (115 cm) for vibrant green accents.",
       "price": 59,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · IKEA Stores",
       "sku": "403.952.88",
       "url": "https://www.ikea.com/us/en/cat/fejka-artificial-plants-flowers-20492/",
       "placement": "floor",
-      "sizes": [{ "name": "Ø 72 × 115 cm", "w": 0.72, "d": 0.72, "h": 1.15 }],
+      "sizes": [
+        {
+          "name": "Ø 72 × 115 cm",
+          "w": 0.72,
+          "d": 0.72,
+          "h": 1.15
+        }
+      ],
       "colors": "ceramic",
-      "materials": ["ceramic", "terracotta", "rattan"],
-      "accentMaterials": ["ceramic"],
+      "materials": [
+        "ceramic",
+        "terracotta",
+        "rattan"
+      ],
+      "accentMaterials": [
+        "ceramic"
+      ],
       "accentColors": "ceramic"
     },
     {
@@ -1083,17 +2357,43 @@
       "description": "West Elm's plush Harmony L-sectional with extra-deep down-wrapped cushions and solid ash base.",
       "price": 2799,
       "currency": "EUR",
-      "countries": ["US", "CA", "GB", "AU"],
-      "localPrices": { "US": 2999, "CA": 3999, "GB": 2499, "AU": 4499 },
+      "countries": [
+        "US",
+        "CA",
+        "GB",
+        "AU"
+      ],
+      "localPrices": {
+        "US": 2999,
+        "CA": 3999,
+        "GB": 2499,
+        "AU": 4499
+      },
       "availability": "in_stock",
       "stockNote": "In stock · White-Glove Delivery",
       "sku": "WE-HARMONY",
       "url": "https://www.westelm.com/products/harmony-2-piece-chaise-sectional-h6219/",
       "placement": "floor",
-      "sizes": [{ "name": "279 × 178 × 86 cm", "w": 2.79, "d": 1.78, "h": 0.86 }],
+      "sizes": [
+        {
+          "name": "279 × 178 × 86 cm",
+          "w": 2.79,
+          "d": 1.78,
+          "h": 0.86
+        }
+      ],
       "colors": "fabric",
-      "materials": ["boucle", "linen", "velvet", "fabric"],
-      "accentMaterials": ["walnut", "oak", "brass"],
+      "materials": [
+        "boucle",
+        "linen",
+        "velvet",
+        "fabric"
+      ],
+      "accentMaterials": [
+        "walnut",
+        "oak",
+        "brass"
+      ],
       "accentColors": "wood"
     },
     {
@@ -1107,16 +2407,35 @@
       "description": "Spanish-designed Kave Home BLOK wide-corduroy/bouclé sectional with sculptural low silhouette.",
       "price": 1799,
       "currency": "EUR",
-      "countries": ["ES", "FR", "IT", "DE"],
+      "countries": [
+        "ES",
+        "FR",
+        "IT",
+        "DE"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · EU Express Delivery",
       "sku": "KH-BLOK",
       "url": "https://kavehome.com/",
       "placement": "floor",
-      "sizes": [{ "name": "260 × 174 × 69 cm", "w": 2.6, "d": 1.74, "h": 0.69 }],
+      "sizes": [
+        {
+          "name": "260 × 174 × 69 cm",
+          "w": 2.6,
+          "d": 1.74,
+          "h": 0.69
+        }
+      ],
       "colors": "fabric",
-      "materials": ["boucle", "fabric", "velvet"],
-      "accentMaterials": ["oak", "metal"],
+      "materials": [
+        "boucle",
+        "fabric",
+        "velvet"
+      ],
+      "accentMaterials": [
+        "oak",
+        "metal"
+      ],
       "accentColors": "metal"
     },
     {
@@ -1129,17 +2448,39 @@
       "description": "Minimalist MUJI solid oak dining table (150×80×72 cm) with clean Japanese joinery.",
       "price": 480,
       "currency": "EUR",
-      "countries": ["JP", "US", "GB", "FR", "DE"],
-      "localPrices": { "JP": 69900 },
+      "countries": [
+        "JP",
+        "US",
+        "GB",
+        "FR",
+        "DE"
+      ],
+      "localPrices": {
+        "JP": 69900
+      },
       "availability": "in_stock",
       "stockNote": "In stock · MUJI Stores",
       "sku": "MUJI-OAK150",
       "url": "https://www.muji.com/",
       "placement": "floor",
-      "sizes": [{ "name": "150 × 80 × 72 cm", "w": 1.5, "d": 0.8, "h": 0.72 }],
+      "sizes": [
+        {
+          "name": "150 × 80 × 72 cm",
+          "w": 1.5,
+          "d": 0.8,
+          "h": 0.72
+        }
+      ],
       "colors": "wood",
-      "materials": ["oak", "ash", "walnut"],
-      "accentMaterials": ["oak", "ash"],
+      "materials": [
+        "oak",
+        "ash",
+        "walnut"
+      ],
+      "accentMaterials": [
+        "oak",
+        "ash"
+      ],
       "accentColors": "wood"
     },
     {
@@ -1152,16 +2493,41 @@
       "description": "Six-globe brushed brass & frosted opal glass architectural chandelier.",
       "price": 349,
       "currency": "EUR",
-      "countries": ["FR", "DE", "IT", "ES", "GB", "US", "CA", "AU", "SE", "JP"],
+      "countries": [
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "GB",
+        "US",
+        "CA",
+        "AU",
+        "SE",
+        "JP"
+      ],
       "availability": "in_stock",
       "stockNote": "In stock · Express Delivery",
       "sku": "MDM-CONST6",
       "url": "https://www.maisonsdumonde.com/",
       "placement": "ceiling",
-      "sizes": [{ "name": "110 × 75 × 75 cm", "w": 1.1, "d": 0.75, "h": 0.75 }],
+      "sizes": [
+        {
+          "name": "110 × 75 × 75 cm",
+          "w": 1.1,
+          "d": 0.75,
+          "h": 0.75
+        }
+      ],
       "colors": "metal",
-      "materials": ["brass", "metal", "chrome"],
-      "accentMaterials": ["brass", "metal"],
+      "materials": [
+        "brass",
+        "metal",
+        "chrome"
+      ],
+      "accentMaterials": [
+        "brass",
+        "metal"
+      ],
       "accentColors": "metal"
     },
     {
@@ -1174,18 +2540,48 @@
       "description": "Architectural linear bio-ethanol fireplace in honed travertine with animated flames.",
       "price": 2450,
       "currency": "EUR",
-      "countries": ["RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "CA", "AU"],
+      "countries": [
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "CA",
+        "AU"
+      ],
       "availability": "made_to_order",
       "stockNote": "Made to order · 2–3 weeks",
       "sku": "KV-MONO200",
       "placement": "floor",
       "sizes": [
-        { "name": "150 × 42 × 98 cm", "w": 1.5, "d": 0.42, "h": 0.98, "price": 2450 },
-        { "name": "200 × 44 × 105 cm", "w": 2.0, "d": 0.44, "h": 1.05, "price": 3190 }
+        {
+          "name": "150 × 42 × 98 cm",
+          "w": 1.5,
+          "d": 0.42,
+          "h": 0.98,
+          "price": 2450
+        },
+        {
+          "name": "200 × 44 × 105 cm",
+          "w": 2,
+          "d": 0.44,
+          "h": 1.05,
+          "price": 3190
+        }
       ],
       "colors": "stone",
-      "materials": ["travertine", "marble", "lacquer"],
-      "accentMaterials": ["brass", "metal"],
+      "materials": [
+        "travertine",
+        "marble",
+        "lacquer"
+      ],
+      "accentMaterials": [
+        "brass",
+        "metal"
+      ],
       "accentColors": "metal"
     },
     {
@@ -1198,21 +2594,63 @@
       "description": "Samsung The Frame 65\" (146×3×84 cm) matte anti-reflection Art Mode TV with customizable bezel.",
       "price": 1599,
       "currency": "EUR",
-      "countries": ["MD", "RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "JP", "CA", "AU"],
-      "localPrices": { "MD": 29999, "RO": 7499, "US": 1499 },
+      "countries": [
+        "MD",
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "JP",
+        "CA",
+        "AU"
+      ],
+      "localPrices": {
+        "MD": 29999,
+        "RO": 7499,
+        "US": 1499
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Oficial (Moldova / Global)",
       "sku": "QE65LS03D",
       "url": "https://www.samsung.com/ro/lifestyle-tvs/the-frame/",
       "placement": "wall",
       "sizes": [
-        { "name": "55\" (124×72 cm)", "w": 1.24, "d": 0.03, "h": 0.72, "price": 1199 },
-        { "name": "65\" (146×84 cm)", "w": 1.46, "d": 0.03, "h": 0.84, "price": 1599 },
-        { "name": "75\" (168×96 cm)", "w": 1.68, "d": 0.03, "h": 0.96, "price": 2299 }
+        {
+          "name": "55\" (124×72 cm)",
+          "w": 1.24,
+          "d": 0.03,
+          "h": 0.72,
+          "price": 1199
+        },
+        {
+          "name": "65\" (146×84 cm)",
+          "w": 1.46,
+          "d": 0.03,
+          "h": 0.84,
+          "price": 1599
+        },
+        {
+          "name": "75\" (168×96 cm)",
+          "w": 1.68,
+          "d": 0.03,
+          "h": 0.96,
+          "price": 2299
+        }
       ],
       "colors": "ceramic",
-      "materials": ["linen"],
-      "accentMaterials": ["oak", "walnut", "brass", "metal"],
+      "materials": [
+        "linen"
+      ],
+      "accentMaterials": [
+        "oak",
+        "walnut",
+        "brass",
+        "metal"
+      ],
       "accentColors": "wood"
     },
     {
@@ -1225,16 +2663,45 @@
       "description": "Sculpted outdoor stone fire pit bowl with charred logs and warm animated flames.",
       "price": 1190,
       "currency": "EUR",
-      "countries": ["MD", "RO", "US", "GB", "DE", "FR", "IT", "ES", "SE", "CA", "AU"],
-      "localPrices": { "MD": 21900, "RO": 5890 },
+      "countries": [
+        "MD",
+        "RO",
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IT",
+        "ES",
+        "SE",
+        "CA",
+        "AU"
+      ],
+      "localPrices": {
+        "MD": 21900,
+        "RO": 5890
+      },
       "availability": "in_stock",
       "stockNote": "În stoc · Livrare terasă & grădină",
       "sku": "KV-EMBER105",
       "placement": "floor",
-      "sizes": [{ "name": "Ø 105 × 42 cm", "w": 1.05, "d": 1.05, "h": 0.42 }],
+      "sizes": [
+        {
+          "name": "Ø 105 × 42 cm",
+          "w": 1.05,
+          "d": 1.05,
+          "h": 0.42
+        }
+      ],
       "colors": "stone",
-      "materials": ["travertine", "marble", "terracotta"],
-      "accentMaterials": ["brass", "metal"],
+      "materials": [
+        "travertine",
+        "marble",
+        "terracotta"
+      ],
+      "accentMaterials": [
+        "brass",
+        "metal"
+      ],
       "accentColors": "metal"
     }
   ]

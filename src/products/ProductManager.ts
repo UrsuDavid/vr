@@ -5,6 +5,7 @@ import { getProduct } from '../data/catalog';
 import { materials } from '../engine/Materials';
 import { disposeObject } from '../engine/geometry';
 import { BUILDERS } from './builders';
+import { REAL_PRODUCT_BUILDERS } from './realModels';
 
 /**
  * Manages live 3D instances of placed catalog products in the scene.
@@ -217,7 +218,8 @@ export class ProductManager {
     primaryHex: string,
     accentHex: string,
   ): void {
-    const built = BUILDERS[product.builder]({
+    const builder = REAL_PRODUCT_BUILDERS[product.id] ?? BUILDERS[product.builder];
+    const built = builder({
       product,
       w,
       d,
