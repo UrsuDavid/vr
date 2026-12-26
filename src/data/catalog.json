@@ -507,8 +507,8 @@
       ],
       "colors": [
         {
-          "name": "Gri",
-          "hex": "#8c8b89"
+          "name": "Gri Țesut (Exact Photo)",
+          "hex": "#93959a"
         },
         {
           "name": "Nisipiu",
@@ -527,7 +527,8 @@
         "oak",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-hellerup-sectional.jpg"
     },
     {
       "id": "md-jysk-udsbjerg-armchair",
@@ -1114,8 +1115,8 @@
       ],
       "colors": [
         {
-          "name": "Alb / Ivory (Photo)",
-          "hex": "#eceae4"
+          "name": "Ivory Catifelat (Exact Photo)",
+          "hex": "#e7e4df"
         },
         {
           "name": "Nisipiu",
@@ -1131,17 +1132,18 @@
         }
       ],
       "materials": [
-        "boucle",
-        "linen",
+        "suede",
+        "fabric",
         "velvet",
-        "fabric"
+        "linen"
       ],
       "accentMaterials": [
         "oak",
         "walnut",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-tandem-soft-bed.jpg"
     },
     {
       "id": "md-jysk-krondal-tv",
@@ -1364,10 +1366,24 @@
           "h": 1.45
         }
       ],
-      "colors": "ceramic",
+      "colors": [
+        {
+          "name": "Alb Mat (Exact Photo)",
+          "hex": "#ecebe6"
+        },
+        {
+          "name": "Verde Salvie",
+          "hex": "#50594d"
+        },
+        {
+          "name": "Crom",
+          "hex": "#d4d7da"
+        }
+      ],
       "materials": [
-        "linen",
-        "fabric"
+        "lacquer",
+        "metal",
+        "ceramic"
       ],
       "accentMaterials": [
         "chrome",
@@ -1588,11 +1604,24 @@
           "price": 58
         }
       ],
-      "colors": "ceramic",
+      "colors": [
+        {
+          "name": "Ghiveci Negru (Exact Photo)",
+          "hex": "#222422"
+        },
+        {
+          "name": "Crem Ceramic",
+          "hex": "#f2efe9"
+        },
+        {
+          "name": "Teracotă",
+          "hex": "#b36b4c"
+        }
+      ],
       "materials": [
+        "lacquer",
         "ceramic",
-        "terracotta",
-        "rattan"
+        "terracotta"
       ],
       "accentMaterials": [
         "ceramic"

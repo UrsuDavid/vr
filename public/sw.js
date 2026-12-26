@@ -1,4 +1,4 @@
-const CACHE = 'atelier-vr-v3';
+const CACHE = 'atelier-vr-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

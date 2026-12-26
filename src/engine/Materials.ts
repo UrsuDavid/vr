@@ -133,7 +133,7 @@ export class MaterialLibrary {
    * cropped directly from the retailer's official product photograph onto the
    * 3D mesh with full 512px tactile normal, roughness, and textile sheen maps.
    */
-  photoProduct(kind: MaterialKind, photoUrl: string, fallbackHex: string, repeatPerMeter = 2.6): THREE.MeshPhysicalMaterial {
+  photoProduct(kind: MaterialKind, photoUrl: string, fallbackHex: string, repeatPerMeter = 2.2): THREE.MeshPhysicalMaterial {
     const key = `photo|${kind}|${photoUrl}|${repeatPerMeter}`;
     const hit = this.cache.get(key);
     if (hit) return hit as THREE.MeshPhysicalMaterial;

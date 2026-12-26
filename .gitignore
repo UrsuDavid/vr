@@ -17,3 +17,6 @@ dist
 .obsidian/themes/
 .obsidian/snippets/
 .trash/
+
+__pycache__/
+*.pyc
