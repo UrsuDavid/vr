@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { materials } from '../engine/Materials';
 import { getTextureSet } from '../engine/Textures';
-import { box, cylinder, lathe, makeMesh, place, roundedBox } from '../engine/geometry';
+import { box, cylinder, lathe, makeMesh, mergeInto, place, roundedBox } from '../engine/geometry';
 import { glowMaterials, type BuildInput } from './builders';
 
 /**
@@ -12,7 +12,7 @@ import { glowMaterials, type BuildInput } from './builders';
  * (JYSK Moldova, TANDEM Chișinău, Fabrica Confort, Ambianța) to reproduce the
  * exact silhouette, leg geometry, armrest curves, vertical/diamond tufting,
  * travertine cutouts, glass mullions, woven rug patterns, and real-photo
- * jacquard bedding/pillows while remaining customizable in color and 1:1 size.
+ * jacquard bedding/pillows while keeping low draw calls and full live customization.
  */
 
 type Builder = (i: BuildInput) => THREE.Group;
@@ -22,12 +22,6 @@ const sharedTexLoader = new THREE.TextureLoader();
 function darkMetal(): THREE.MeshStandardMaterial {
   return materials.custom('real-dark-metal', () =>
     new THREE.MeshStandardMaterial({ color: '#1b1b1d', metalness: 0.72, roughness: 0.38 }),
-  );
-}
-
-function matteCharcoalFoot(): THREE.MeshStandardMaterial {
-  return materials.custom('real-charcoal-foot', () =>
-    new THREE.MeshStandardMaterial({ color: '#272628', metalness: 0.18, roughness: 0.62 }),
   );
 }
 
@@ -57,7 +51,7 @@ function tintedGlass(): THREE.MeshPhysicalMaterial {
   );
 }
 
-/** Mesh wrapper that preserves the geometry's native [0..1] UVs (skips metric UV overwrite). */
+/** Mesh wrapper that preserves native [0..1] or continuous parametric UVs. */
 function makeUvMesh(geo: THREE.BufferGeometry, mat: THREE.Material, shadows = true): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = shadows;
@@ -72,6 +66,19 @@ function photoTextileMat(
   opts: { repeatX?: number; repeatY?: number; roughness?: number; sheen?: number; sheenHex?: string; fit?: boolean } = {},
 ): THREE.MeshPhysicalMaterial {
   return materials.custom(`ptex|${key}`, () => {
+    const fab = getTextureSet('fabric');
+    const mat = new THREE.MeshPhysicalMaterial({
+      name: `ptex|${key}`,
+      color: '#ffffff',
+      normalMap: fab.normalMap,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: opts.roughness ?? 0.9,
+      metalness: 0,
+      sheen: opts.sheen ?? 0.42,
+      sheenRoughness: 0.75,
+      sheenColor: new THREE.Color(opts.sheenHex ?? '#88888a'),
+      envMapIntensity: 0.45,
+    });
     const tex = sharedTexLoader.load(url, () => {
       mat.needsUpdate = true;
     });
@@ -85,26 +92,16 @@ function photoTextileMat(
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(opts.repeatX ?? 2.2, opts.repeatY ?? 2.2);
     }
-    const fab = getTextureSet('fabric');
-    const mat = new THREE.MeshPhysicalMaterial({
-      name: `ptex|${key}`,
-      color: '#ffffff',
-      map: tex,
-      normalMap: fab.normalMap,
-      normalScale: new THREE.Vector2(0.45, 0.45),
-      roughness: opts.roughness ?? 0.9,
-      metalness: 0,
-      sheen: opts.sheen ?? 0.42,
-      sheenRoughness: 0.75,
-      sheenColor: new THREE.Color(opts.sheenHex ?? '#88888a'),
-      envMapIntensity: 0.45,
-    });
+    mat.map = tex;
     return mat;
   });
 }
 
-/** Plump pinched-seam cushion/pillow preserving clean [0..1] UVs on its front and back faces. */
-function softPillow(w: number, h: number, d: number, mat: THREE.Material, segs = 14): THREE.Mesh {
+/**
+ * Plump pinched-seam cushion/pillow geometry.
+ * Pass `fitUv = true` for 1:1 photo-cropped pillow fronts; leave false for metric-tiled upholstery.
+ */
+function softPillow(w: number, h: number, d: number, mat: THREE.Material, segs = 14, fitUv = false): THREE.Mesh {
   const geo = new THREE.BoxGeometry(w, h, d, segs, segs, 4);
   const pos = geo.getAttribute('position');
   const hw = w / 2;
@@ -116,10 +113,8 @@ function softPillow(w: number, h: number, d: number, mat: THREE.Material, segs =
     let z = pos.getZ(idx);
     const nx = Math.min(1, Math.abs(x) / Math.max(hw, 1e-4));
     const ny = Math.min(1, Math.abs(y) / Math.max(hh, 1e-4));
-    // Soft dome bulge in center, pinched welt seam around perimeter
     const dome = Math.cos(nx * Math.PI * 0.5) * Math.cos(ny * Math.PI * 0.5);
     const seamScale = 0.16 + 0.84 * Math.pow(Math.max(0, dome), 0.58);
-    // Subtle organic corner flare like real down-filled square/lumbar cushions
     const cornerFlare = 1 + 0.032 * nx * nx * ny * ny;
     x *= cornerFlare;
     y *= cornerFlare;
@@ -127,10 +122,215 @@ function softPillow(w: number, h: number, d: number, mat: THREE.Material, segs =
     pos.setXYZ(idx, x, y, z);
   }
   geo.computeVertexNormals();
-  return makeUvMesh(geo, mat, true);
+  return fitUv ? makeUvMesh(geo, mat, true) : makeMesh(geo, mat, true);
 }
 
-/** Continuous C-curved wrap-around tub shell (backrest seamlessly flowing into sloped armrests). */
+/** Smooth height profile for a wrap-around curved chair shell: high back tapering smoothly to armrests. */
+function tubHeightAt(t: number, backH: number, armH: number): number {
+  const distFromCenter = Math.abs(t - 0.5) * 2;
+  if (distFromCenter < 0.44) {
+    const k = distFromCenter / 0.44;
+    return backH - (backH - backH * 0.94) * k * k;
+  }
+  const u = (distFromCenter - 0.44) / 0.56;
+  const smooth = u * u * (3 - 2 * u);
+  return backH * 0.94 * (1 - smooth) + armH * smooth;
+}
+
+/**
+ * Single continuous parametric curved tub-shell BufferGeometry (1 draw call!)
+ * with outer wall, inner wall, softly rounded top rim, bottom cap, front end caps,
+ * and continuous arc-length metric UVs so upholstery wraps seamlessly with zero banding.
+ */
+function buildTubShellGeometry(opts: {
+  w: number;
+  d: number;
+  seatY: number;
+  backH: number;
+  armH: number;
+  wallT: number;
+  flare: number;
+  steps?: number;
+}): THREE.BufferGeometry {
+  const { w, d, seatY, backH, armH, wallT, flare, steps = 32 } = opts;
+  const rx = w * 0.46;
+  const rz = d * 0.42;
+  const startA = -0.14 * Math.PI;
+  const endA = 1.14 * Math.PI;
+  const yBot = seatY - 0.015;
+  const zOff = d * 0.04;
+
+  // Cross-section profile around wall thickness (8 closed ring vertices: inner bottom -> inner top -> rounded rim -> outer top -> outer bottom)
+  // Each sample (s_n, s_y): s_n in [-0.5..+0.5] across thickness (+ = outward), s_y in [0..1] along height
+  const profile: Array<[number, number]> = [
+    [-0.5, 0.0],
+    [-0.5, 0.88],
+    [-0.36, 0.97],
+    [0.0, 1.0],
+    [0.36, 0.97],
+    [0.5, 0.88],
+    [0.5, 0.0],
+    [0.0, -0.02],
+  ];
+  const pLen = profile.length;
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  // Cumulative arc length along the C-curve for true metric U coordinates
+  const arcLens: number[] = [0];
+  const samplePts: Array<{ cx: number; cz: number; nx: number; nz: number; h: number; fl: number }> = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = startA + t * (endA - startA);
+    const cx = Math.cos(a) * rx;
+    const cz = -Math.sin(a) * rz + zOff;
+    // Outward normal of ellipse (cx/rx^2, cz/rz^2) normalized
+    let nx = Math.cos(a) / rx;
+    let nz = -Math.sin(a) / rz;
+    const nl = Math.hypot(nx, nz) || 1;
+    nx /= nl;
+    nz /= nl;
+    const h = tubHeightAt(t, backH, armH);
+    const fl = flare * (1.15 - Math.abs(t - 0.5) * 0.9);
+    samplePts.push({ cx, cz, nx, nz, h, fl });
+    if (i > 0) {
+      const prev = samplePts[i - 1];
+      arcLens.push(arcLens[i - 1] + Math.hypot(cx - prev.cx, cz - prev.cz));
+    }
+  }
+
+  for (let i = 0; i <= steps; i++) {
+    const pt = samplePts[i];
+    const u = arcLens[i];
+    for (let j = 0; j < pLen; j++) {
+      const [sn, sy] = profile[j];
+      const y = yBot + sy * pt.h;
+      const radialOff = sn * wallT + sy * pt.h * pt.fl;
+      positions.push(pt.cx + pt.nx * radialOff, y, pt.cz + pt.nz * radialOff);
+      uvs.push(u, sy * pt.h);
+    }
+  }
+
+  for (let i = 0; i < steps; i++) {
+    const baseA = i * pLen;
+    const baseB = (i + 1) * pLen;
+    for (let j = 0; j < pLen; j++) {
+      const jn = (j + 1) % pLen;
+      const a0 = baseA + j;
+      const a1 = baseA + jn;
+      const b0 = baseB + j;
+      const b1 = baseB + jn;
+      indices.push(a0, a1, b1, a0, b1, b0);
+    }
+  }
+
+  // Front armrest end caps (start i=0 and end i=steps)
+  for (const endIdx of [0, steps]) {
+    const base = endIdx * pLen;
+    const centerIdx = positions.length / 3;
+    let mx = 0;
+    let my = 0;
+    let mz = 0;
+    for (let j = 0; j < pLen; j++) {
+      mx += positions[(base + j) * 3];
+      my += positions[(base + j) * 3 + 1];
+      mz += positions[(base + j) * 3 + 2];
+    }
+    positions.push(mx / pLen, my / pLen, mz / pLen);
+    uvs.push(arcLens[endIdx], armH * 0.5);
+    for (let j = 0; j < pLen; j++) {
+      const jn = (j + 1) % pLen;
+      if (endIdx === 0) {
+        indices.push(centerIdx, base + jn, base + j);
+      } else {
+        indices.push(centerIdx, base + j, base + jn);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Single smooth curved inner backrest liner ribbon whose top height strictly tracks
+ * `tubHeightAt(t) - 0.024` and whose UVs advance continuously across [0..1] in arc length.
+ */
+function buildCurvedInnerLinerGeometry(opts: {
+  w: number;
+  d: number;
+  seatY: number;
+  backH: number;
+  armH: number;
+  wallT: number;
+  flare: number;
+  startT?: number;
+  endT?: number;
+  steps?: number;
+}): THREE.BufferGeometry {
+  const { w, d, seatY, backH, armH, wallT, flare, startT = 0.14, endT = 0.86, steps = 24 } = opts;
+  const rx = w * 0.46;
+  const rz = d * 0.42;
+  const startA = -0.14 * Math.PI;
+  const endA = 1.14 * Math.PI;
+  const yBot = seatY + 0.005;
+  const zOff = d * 0.04;
+  const vSteps = 6;
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const frac = i / steps;
+    const t = startT + frac * (endT - startT);
+    const a = startA + t * (endA - startA);
+    const cx = Math.cos(a) * rx;
+    const cz = -Math.sin(a) * rz + zOff;
+    let nx = Math.cos(a) / rx;
+    let nz = -Math.sin(a) / rz;
+    const nl = Math.hypot(nx, nz) || 1;
+    nx /= nl;
+    nz /= nl;
+    const h = Math.max(0.08, tubHeightAt(t, backH, armH) - 0.024);
+    const fl = flare * (1.15 - Math.abs(t - 0.5) * 0.9);
+
+    for (let v = 0; v <= vSteps; v++) {
+      const sy = v / vSteps;
+      // Gently pillowed inward surface proud of the inner tub shell wall by ~8 mm
+      const bulge = Math.sin(sy * Math.PI) * 0.008;
+      const radialOff = -(wallT * 0.5 + 0.004 + bulge) + sy * h * fl;
+      positions.push(cx + nx * radialOff, yBot + sy * h, cz + nz * radialOff);
+      uvs.push(frac, sy);
+    }
+  }
+
+  const rowStride = vSteps + 1;
+  for (let i = 0; i < steps; i++) {
+    for (let v = 0; v < vSteps; v++) {
+      const a0 = i * rowStride + v;
+      const a1 = a0 + 1;
+      const b0 = (i + 1) * rowStride + v;
+      const b1 = b0 + 1;
+      indices.push(a0, b0, b1, a0, b1, a1);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Add a continuous low-draw-call curved tub shell + optional batched vertical stitched ribs. */
 function addTubShell(
   g: THREE.Group,
   opts: {
@@ -141,69 +341,51 @@ function addTubShell(
     armH: number;
     wallT: number;
     mat: THREE.Material;
-    innerMat?: THREE.Material;
     ribCount?: number;
     flare?: number;
   },
 ): void {
-  const { w, d, seatY, backH, armH, wallT, mat, innerMat, ribCount = 0, flare = 0.04 } = opts;
-  const rx = w * 0.46;
-  const rz = d * 0.42;
-  const steps = 28;
-  // Build continuous curved perimeter wall from left front (-0.42pi) around back (pi/2) to right front (1.42pi)
-  // Angle theta: 0 = right (+X), pi/2 = back (-Z), pi = left (-X)
-  const startA = -0.14 * Math.PI;
-  const endA = 1.14 * Math.PI;
-  const segArc = (endA - startA) / steps;
+  const { w, d, seatY, backH, armH, wallT, mat, ribCount = 0, flare = 0.08 } = opts;
+  const shellGeo = buildTubShellGeometry({ w, d, seatY, backH, armH, wallT, flare });
+  const shellMesh = makeUvMesh(shellGeo, mat, true);
+  shellMesh.userData.partRole = 'tub-shell';
+  g.add(shellMesh);
 
-  const heightAt = (t: number): number => {
-    // t in [0, 1], 0.5 = center back (max height), 0 & 1 = front tips of armrests
-    const distFromCenter = Math.abs(t - 0.5) * 2; // 0 at back, 1 at arm tips
-    if (distFromCenter < 0.44) {
-      const k = distFromCenter / 0.44;
-      return backH - (backH - backH * 0.94) * k * k;
-    }
-    const u = (distFromCenter - 0.44) / 0.56;
-    const smooth = u * u * (3 - 2 * u);
-    return backH * 0.94 * (1 - smooth) + armH * smooth;
-  };
-
-  for (let k = 0; k < steps; k++) {
-    const t = (k + 0.5) / steps;
-    const a = startA + (k + 0.5) * segArc;
-    const ch = heightAt(t);
-    const px = Math.cos(a) * rx;
-    const pz = -Math.sin(a) * rz + d * 0.04;
-    const segW = Math.hypot(rx * Math.sin(a), rz * Math.cos(a)) * segArc * 1.14;
-    const wall = roundedBox(segW, ch, wallT, Math.min(wallT * 0.45, 0.028), mat, 3);
-    wall.position.set(px, seatY + ch / 2 - 0.015, pz);
-    // Tangent aligns box X along the curve; outward normal points radially
-    wall.rotation.y = a - Math.PI / 2;
-    // Gentle outward flare/recline of the tub shell
-    wall.rotateX(-flare * (1.2 - Math.abs(t - 0.5)));
-    g.add(wall);
-  }
-
-  // Optional crisp vertical stitched inner channels along the curved back
+  // Batch all vertical stitched backrest ribs into ONE draw call via mergeInto
   if (ribCount > 0) {
+    const startA = -0.14 * Math.PI;
+    const endA = 1.14 * Math.PI;
     const ribStart = 0.24;
     const ribEnd = 0.76;
-    const ribMat = innerMat ?? mat;
+    const rx = w * 0.46;
+    const rz = d * 0.42;
+    const zOff = d * 0.04;
+    const ribGeos: THREE.BufferGeometry[] = [];
+    const tmpObj = new THREE.Object3D();
+
     for (let k = 0; k < ribCount; k++) {
       const t = ribStart + ((k + 0.5) / ribCount) * (ribEnd - ribStart);
       const a = startA + t * (endA - startA);
-      const ch = heightAt(t) - 0.025;
-      const irx = rx - wallT * 0.45;
-      const irz = rz - wallT * 0.45;
-      const px = Math.cos(a) * irx;
-      const pz = -Math.sin(a) * irz + d * 0.04;
-      const ribW = ((ribEnd - ribStart) / ribCount) * (endA - startA) * irx * 0.92;
-      const rib = roundedBox(ribW, ch, wallT * 0.65, Math.min(ribW * 0.28, 0.02), ribMat, 3);
-      rib.position.set(px, seatY + ch / 2 - 0.01, pz);
-      rib.rotation.y = a - Math.PI / 2;
-      rib.rotateX(-flare * 1.1);
-      g.add(rib);
+      const ch = Math.max(0.1, tubHeightAt(t, backH, armH) - 0.028);
+      let nx = Math.cos(a) / rx;
+      let nz = -Math.sin(a) / rz;
+      const nl = Math.hypot(nx, nz) || 1;
+      nx /= nl;
+      nz /= nl;
+      const px = Math.cos(a) * rx - nx * (wallT * 0.42);
+      const pz = -Math.sin(a) * rz + zOff - nz * (wallT * 0.42);
+      const ribW = ((ribEnd - ribStart) / ribCount) * (endA - startA) * rx * 0.88;
+      const ribMesh = roundedBox(ribW, ch, wallT * 0.52, Math.min(ribW * 0.26, 0.018), mat, 2);
+      tmpObj.position.set(px, seatY + ch / 2 - 0.008, pz);
+      tmpObj.rotation.set(0, a - Math.PI / 2, 0);
+      tmpObj.rotateX(-flare * 1.05);
+      tmpObj.updateMatrix();
+      ribMesh.geometry.applyMatrix4(tmpObj.matrix);
+      ribGeos.push(ribMesh.geometry);
     }
+    const mergedRibs = mergeInto(ribGeos, mat, true);
+    mergedRibs.userData.partRole = 'tub-ribs';
+    g.add(mergedRibs);
   }
 }
 
@@ -236,7 +418,7 @@ function addLampGlow(g: THREE.Group, x: number, y: number, z: number, strength: 
 // ---------------------------------------------------------------------------
 // 1. JYSK BALKA 3-seater Sofa (214×88×80 cm)
 // Photo: 2-piece split softly rounded seat & backrest in sand/taupe suede,
-// slim curved sculpted side arms, thin beveled natural oak plinth rail,
+// slim sculpted side arms flaring subtly outward, thin beveled oak plinth rail,
 // 4 slender tapered oak corner legs + 1 central thin black metal support leg.
 // ---------------------------------------------------------------------------
 function jyskBalkaSofa(i: BuildInput): THREE.Group {
@@ -250,10 +432,8 @@ function jyskBalkaSofa(i: BuildInput): THREE.Group {
   const seatY = legH + railH + seatH / 2 - 0.004;
   const seatTop = legH + railH + seatH;
 
-  // Exposed slim continuous natural oak plinth rail running neatly along underside
   g.add(place(roundedBox(w - 0.08, railH, d - 0.14, 0.008, accent), 0, legH + railH / 2, 0.01));
 
-  // 4 slender tapered natural oak corner legs (almost straight) + 1 thin black center leg
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       g.add(splayedLeg(0.02, 0.014, legH, accent, sx * (w / 2 - 0.14), sz * (d / 2 - 0.14), sx * 0.025, sz * 0.025));
@@ -261,14 +441,11 @@ function jyskBalkaSofa(i: BuildInput): THREE.Group {
   }
   g.add(place(cylinder(0.011, 0.011, legH, darkMetal(), 12), 0, legH / 2, 0.06));
 
-  // 2-piece split softly pillowed seat cushions with subtle rounded front crown
   const halfW = innerW / 2;
   for (const sx of [-1, 1]) {
-    const seat = roundedBox(halfW - 0.008, seatH, d - 0.16, 0.082, primary, 5);
-    g.add(place(seat, sx * (halfW / 2), seatY, 0.055));
+    g.add(place(roundedBox(halfW - 0.008, seatH, d - 0.16, 0.082, primary, 5), sx * (halfW / 2), seatY, 0.055));
   }
 
-  // 2-piece split softly rounded low backrest cushions (reclined, soft upper corners)
   const backH = Math.max(0.34, h - seatTop + 0.065);
   for (const sx of [-1, 1]) {
     const back = roundedBox(halfW - 0.01, backH, 0.19, 0.088, primary, 5);
@@ -277,12 +454,12 @@ function jyskBalkaSofa(i: BuildInput): THREE.Group {
     g.add(back);
   }
 
-  // Slim sculpted side arms curving gracefully upward from the oak plinth and hugging cushions
+  // Slim sculpted side arms flaring subtly outward from the oak plinth
   const armH = 0.305;
   for (const sx of [-1, 1]) {
     const arm = roundedBox(armW, armH, d - 0.19, 0.044, primary, 5);
-    place(arm, sx * (w / 2 - armW / 2 - 0.01), legH + railH + armH / 2 - 0.005, -0.01);
-    arm.rotation.z = sx * 0.05;
+    place(arm, sx * (w / 2 - armW / 2 - 0.004), legH + railH + armH / 2 - 0.005, -0.01);
+    arm.rotation.z = -sx * 0.05;
     g.add(arm);
   }
 
@@ -291,9 +468,6 @@ function jyskBalkaSofa(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 2. JYSK ILDVED Click-Clack Sofa Bed (192×97×85 cm)
-// Photo: Armless sleek modern sofa bed, upholstered box base, 1 continuous
-// flat bench seat cushion, slanted backrest with 9 vertical stitched channels,
-// and 4 short splayed natural oak legs.
 // ---------------------------------------------------------------------------
 function jyskIldvedSofa(i: BuildInput): THREE.Group {
   const { w, d, h, primary, accent } = i;
@@ -318,8 +492,7 @@ function jyskIldvedSofa(i: BuildInput): THREE.Group {
   const cw = w / channels;
   for (let k = 0; k < channels; k++) {
     const x = -w / 2 + cw * (k + 0.5);
-    const ch = roundedBox(cw - 0.005, backH, 0.15, 0.026, primary, 3);
-    backGroup.add(place(ch, x, backH / 2, 0));
+    backGroup.add(place(roundedBox(cw - 0.005, backH, 0.15, 0.026, primary, 3), x, backH / 2, 0));
   }
   backGroup.position.set(0, seatTop - 0.03, -d / 2 + 0.14);
   backGroup.rotation.x = -0.14;
@@ -330,9 +503,6 @@ function jyskIldvedSofa(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 3. JYSK HARNDRUP Navy Sofa Bed (210×92×85 cm)
-// Photo: Deep navy split 2-panel backrest with 12 crisp vertical flutes
-// (6 per side), curved sweeping low flared arms, thin sleek seat deck,
-// and 4 slender splayed matte black metal legs + 1 center black support leg.
 // ---------------------------------------------------------------------------
 function jyskHarndrupSofa(i: BuildInput): THREE.Group {
   const { w, d, h, primary, accent } = i;
@@ -371,8 +541,7 @@ function jyskHarndrupSofa(i: BuildInput): THREE.Group {
     const startX = side === -1 ? -innerW / 2 : 0.006;
     for (let k = 0; k < flutesPerHalf; k++) {
       const fx = startX + fw * (k + 0.5);
-      const flute = roundedBox(fw - 0.006, backH, 0.135, 0.03, primary, 3);
-      backGroup.add(place(flute, fx, backH / 2, 0));
+      backGroup.add(place(roundedBox(fw - 0.006, backH, 0.135, 0.03, primary, 3), fx, backH / 2, 0));
     }
   }
   backGroup.position.set(0, seatTop - 0.02, -d / 2 + 0.16);
@@ -402,11 +571,9 @@ function tandemMilanoSectional(i: BuildInput): THREE.Group {
   const mainZ = -d / 2 + mainD / 2;
   const chaiseX = w / 2 - chaiseW / 2;
 
-  // Recessed floor glides
   g.add(place(box(w - 0.08, plinthH, mainD - 0.08, darkMetal()), 0, plinthH / 2, mainZ));
   g.add(place(box(chaiseW - 0.08, plinthH, d - 0.08, darkMetal()), chaiseX, plinthH / 2, 0));
 
-  // Plush low continuous seat deck + chaise seat deck
   const leftW = w - chaiseW;
   g.add(
     place(
@@ -425,11 +592,10 @@ function tandemMilanoSectional(i: BuildInput): THREE.Group {
     ),
   );
 
-  // Low continuous architectural backrest frame
   const backH = Math.max(0.26, h - plinthH);
   g.add(place(roundedBox(w - 0.02, backH, backD, 0.048, primary, 4), 0, plinthH + backH / 2, -d / 2 + backD / 2));
 
-  // Signature wide vertically-ribbed left outer armrest (6 crisp vertical channel ribs!)
+  // Signature wide vertically-ribbed left outer armrest (6 crisp vertical channel ribs)
   const armH = Math.min(h, seatTop + 0.25) - plinthH;
   const ribCount = 6;
   const ribD = mainD / ribCount;
@@ -438,19 +604,18 @@ function tandemMilanoSectional(i: BuildInput): THREE.Group {
     g.add(place(roundedBox(armW, armH, ribD - 0.006, 0.036, primary, 4), -w / 2 + armW / 2, plinthH + armH / 2, rz));
   }
 
-  // 3 plump loose slanted down-filled square back pillows matching photo
+  // 3 plump loose slanted down-filled square back pillows (metric UVs so fabric matches sofa scale!)
   const innerW = w - armW - 0.08;
   const cw = innerW / 3;
   for (let k = 0; k < 3; k++) {
     const cx = -w / 2 + armW + 0.04 + cw * (k + 0.5);
-    const pil = softPillow(cw - 0.02, 0.44, 0.19, primary, 12);
+    const pil = softPillow(cw - 0.02, 0.44, 0.19, primary, 12, false);
     place(pil, cx, seatTop + 0.2, -d / 2 + backD + 0.09);
     pil.rotation.x = -0.18;
     pil.rotation.y = (k - 1) * 0.04;
     g.add(pil);
   }
 
-  // Signature horizontal cylindrical bolster pillow on the right chaise
   const bolster = cylinder(0.09, 0.09, Math.min(0.62, chaiseW * 0.62), primary, 24);
   bolster.rotation.z = Math.PI / 2;
   g.add(place(bolster, chaiseX, seatTop + 0.09, -d / 2 + backD + 0.26));
@@ -460,9 +625,6 @@ function tandemMilanoSectional(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 5. Fabrica Confort MILAN L-Sectional (265×175×84 cm)
-// Photo: Marsala/terracotta modern L-sectional with 2 raised adjustable flip-up
-// headrests (left + chaise, middle folded flat), 3 wide quilted seats, thick
-// horizontally-stitched left arm, and V-shaped polished chrome corner legs.
 // ---------------------------------------------------------------------------
 function confortMilanSectional(i: BuildInput): THREE.Group {
   const { w, d, h, primary } = i;
@@ -480,7 +642,6 @@ function confortMilanSectional(i: BuildInput): THREE.Group {
   const mainZ = -d / 2 + mainD / 2;
   const chaiseX = w / 2 - chaiseW / 2;
 
-  // Signature angled V-bracket chrome corner legs
   const legCoords: Array<[number, number, number]> = [
     [-w / 2 + 0.09, mainZ + mainD / 2 - 0.09, -1],
     [-w / 2 + 0.09, -d / 2 + 0.09, -1],
@@ -496,7 +657,6 @@ function confortMilanSectional(i: BuildInput): THREE.Group {
   g.add(place(roundedBox(w, baseH, mainD, 0.025, primary, 3), 0, legH + baseH / 2, mainZ));
   g.add(place(roundedBox(chaiseW, baseH, d - mainD + 0.06, 0.025, primary, 3), chaiseX, legH + baseH / 2, mainZ + mainD / 2 + (d - mainD) / 2 - 0.03));
 
-  // Left thick padded arm with horizontal seam & recessed pocket lip
   const armH = 0.33;
   g.add(place(roundedBox(armW, armH * 0.56, mainD, 0.038, primary, 3), -w / 2 + armW / 2, legH + baseH + armH * 0.26, mainZ));
   g.add(place(roundedBox(armW + 0.014, armH * 0.44, mainD - 0.02, 0.048, primary, 4), -w / 2 + armW / 2, legH + baseH + armH * 0.72, mainZ));
@@ -519,7 +679,6 @@ function confortMilanSectional(i: BuildInput): THREE.Group {
     g.add(bk);
   }
 
-  // 2 raised adjustable flip-up headrests (left seat & chaise seat) + middle folded flat
   const hrY = seatTop + backH + 0.048;
   for (const hx of [-w / 2 + armW + segW * 0.5, -w / 2 + armW + segW * 2.5]) {
     g.add(place(cylinder(0.008, 0.008, 0.08, chrome, 10), hx - 0.16, hrY - 0.06, -d / 2 + 0.11));
@@ -536,59 +695,52 @@ function confortMilanSectional(i: BuildInput): THREE.Group {
 }
 
 // ---------------------------------------------------------------------------
-// 5b. JYSK HELLERUP Grey Fabric Sofa / Sectional (230×150×83 cm)
+// 5b. JYSK HELLERUP Grey Fabric 3-Seater Sofa (210×92×83 cm)
 // Photo: Dove-grey woven fabric sofa with plump pillow-top rolled flared arms,
 // deep segmented seat cushions, high plush split back cushions, and dark
-// espresso tapered wood corner legs.
+// tapered walnut/espresso wood legs (honoring i.accent).
 // ---------------------------------------------------------------------------
 function jyskHellerupSofa(i: BuildInput): THREE.Group {
-  const { w, d, h, primary } = i;
+  const { w, d, h, primary, accent } = i;
   const g = new THREE.Group();
-  const espressoWood = materials.product('walnut', '#4a281d');
   const legH = 0.12;
   const baseH = 0.18;
   const seatH = 0.17;
   const seatTop = legH + baseH + seatH;
   const armW = 0.19;
-  const mainD = Math.min(0.92, d * 0.65);
   const innerW = w - armW * 2;
-  const mainZ = 0;
 
-  // 4 dark espresso tapered wooden corner legs
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      g.add(splayedLeg(0.026, 0.015, legH, espressoWood, sx * (w / 2 - 0.12), mainZ + sz * (mainD / 2 - 0.11), sx * 0.06, sz * 0.06));
+      g.add(splayedLeg(0.026, 0.015, legH, accent, sx * (w / 2 - 0.12), sz * (d / 2 - 0.11), sx * 0.06, sz * 0.06));
     }
   }
 
-  // Tailored upholstered base apron
-  g.add(place(roundedBox(w - 0.04, baseH, mainD - 0.04, 0.022, primary, 3), 0, legH + baseH / 2, mainZ));
+  g.add(place(roundedBox(w - 0.03, baseH, d - 0.03, 0.022, primary, 3), 0, legH + baseH / 2, 0));
 
-  // 3 segmented seat cushions
-  const seats = w > 2.0 ? 3 : 2;
+  const seats = w > 1.85 ? 3 : 2;
   const sw = innerW / seats;
   for (let k = 0; k < seats; k++) {
     const sx = -innerW / 2 + sw * (k + 0.5);
-    g.add(place(roundedBox(sw - 0.01, seatH, mainD - 0.18, 0.055, primary, 4), sx, legH + baseH + seatH / 2, mainZ + 0.05));
+    g.add(place(roundedBox(sw - 0.01, seatH, d - 0.16, 0.055, primary, 4), sx, legH + baseH + seatH / 2, 0.05));
   }
 
-  // Signature pillow-top flared armrests (slim lower side + plush draped pillow pad on top!)
+  // Signature pillow-top flared armrests
   const armH = 0.26;
   for (const sx of [-1, 1]) {
     const ax = sx * (w / 2 - armW / 2);
-    g.add(place(roundedBox(armW * 0.72, armH, mainD - 0.08, 0.038, primary, 3), ax, legH + baseH + armH / 2 - 0.02, mainZ - 0.01));
-    const armPad = roundedBox(armW * 1.15, 0.125, mainD - 0.14, 0.058, primary, 4);
-    place(armPad, ax - sx * 0.01, legH + baseH + armH + 0.01, mainZ + 0.01);
+    g.add(place(roundedBox(armW * 0.72, armH, d - 0.06, 0.038, primary, 3), ax, legH + baseH + armH / 2 - 0.02, -0.01));
+    const armPad = roundedBox(armW * 1.15, 0.125, d - 0.12, 0.058, primary, 4);
+    place(armPad, ax - sx * 0.01, legH + baseH + armH + 0.01, 0.01);
     armPad.rotation.z = sx * 0.22;
     g.add(armPad);
   }
 
-  // High plush split backrest cushions
   const backH = Math.max(0.36, h - seatTop + 0.03);
   for (let k = 0; k < seats; k++) {
     const bx = -innerW / 2 + sw * (k + 0.5);
     const bk = roundedBox(sw - 0.012, backH, 0.2, 0.072, primary, 4);
-    place(bk, bx, seatTop + backH / 2 - 0.04, mainZ - mainD / 2 + 0.14);
+    place(bk, bx, seatTop + backH / 2 - 0.04, -d / 2 + 0.14);
     bk.rotation.x = -0.14;
     g.add(bk);
   }
@@ -598,9 +750,9 @@ function jyskHellerupSofa(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 6. JYSK UDSBJERG Curved Bucket Armchair (66×68×84 cm)
-// Photo: Continuous curved beige-suede tub shell wrapping seamlessly from
-// tall 5-ribbed backrest into sloped flared armrests, separate plump rounded
-// loose seat cushion tucked inside, black under-frame, 4 splayed oak legs.
+// Photo: Continuous curved beige-suede tub shell (1 draw call) with 5 stitched
+// vertical inner channels (1 batched draw call), plump loose seat cushion,
+// black under-frame crossplate, and 4 splayed natural oak legs.
 // ---------------------------------------------------------------------------
 function jyskUdsbjergArmchair(i: BuildInput): THREE.Group {
   const { w, d, h, primary, accent } = i;
@@ -608,21 +760,17 @@ function jyskUdsbjergArmchair(i: BuildInput): THREE.Group {
   const legH = 0.35;
   const seatY = legH + 0.055;
 
-  // Under-seat dark steel mounting crossplate
   g.add(place(box(w * 0.52, 0.022, d * 0.48, darkMetal()), 0, legH - 0.008, 0.02));
 
-  // 4 splayed natural oak legs
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       g.add(splayedLeg(0.021, 0.014, legH, accent, sx * (w * 0.32), sz * (d * 0.29), sx * 0.19, sz * 0.14));
     }
   }
 
-  // Curved tub seat deck + separate plump rounded loose seat cushion
   g.add(place(roundedBox(w * 0.84, 0.07, d * 0.78, 0.034, primary, 4), 0, seatY, 0.03));
   g.add(place(roundedBox(w * 0.72, 0.095, d * 0.65, 0.046, primary, 5), 0, seatY + 0.072, 0.06));
 
-  // Continuous seamless curved tub shell with 5 vertical stitched inner ribs
   addTubShell(g, {
     w,
     d,
@@ -640,8 +788,6 @@ function jyskUdsbjergArmchair(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 7. JYSK HVILSTED Fluffy Bouclé Wingback Chair + Matching Oval Footstool
-// Photo: Plush cream sherpa/sheepskin high-back wingback lounge chair on 4
-// splayed oak legs, paired with its matching puffy dome-top oval footstool!
 // ---------------------------------------------------------------------------
 function jyskHvilstedArmchair(i: BuildInput): THREE.Group {
   const { w, d, h, primary, accent } = i;
@@ -650,24 +796,20 @@ function jyskHvilstedArmchair(i: BuildInput): THREE.Group {
   const seatY = legH + 0.075;
   const chairZ = -0.14;
 
-  // Chair 4 splayed natural oak legs
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       g.add(splayedLeg(0.022, 0.015, legH, accent, sx * (w * 0.29), chairZ + sz * (d * 0.22), sx * 0.18, sz * 0.15));
     }
   }
 
-  // Deep fluffy rounded chair seat
   g.add(place(roundedBox(w * 0.76, 0.16, d * 0.54, 0.078, primary, 5), 0, seatY, chairZ + 0.02));
 
-  // Sculpted organic sherpa wingback backrest (softly curved waist + wider cozy headrest wings)
   const backH = Math.max(0.56, h - seatY - 0.12);
   const backMain = roundedBox(w * 0.72, backH, 0.17, 0.082, primary, 5);
   place(backMain, 0, seatY + backH / 2 - 0.02, chairZ - d * 0.22);
   backMain.rotation.x = -0.2;
   g.add(backMain);
 
-  // Soft enveloping organic upper wingback ears + puffy curved sherpa armrests
   for (const sx of [-1, 1]) {
     const wing = roundedBox(0.16, backH * 0.56, 0.21, 0.078, primary, 5);
     place(wing, sx * (w * 0.34), seatY + backH * 0.64, chairZ - d * 0.14);
@@ -680,7 +822,6 @@ function jyskHvilstedArmchair(i: BuildInput): THREE.Group {
     g.add(arm);
   }
 
-  // Matching fluffy dome-topped round/oval sherpa footstool right in front
   const footZ = d * 0.44;
   const footH = 0.35;
   const footR = w * 0.29;
@@ -689,7 +830,6 @@ function jyskHvilstedArmchair(i: BuildInput): THREE.Group {
       g.add(splayedLeg(0.018, 0.013, footH - 0.1, accent, sx * footR * 0.56, footZ + sz * footR * 0.48, sx * 0.14, sz * 0.14));
     }
   }
-  // Puffy dome ottoman cushion via lathe scaled slightly oval
   const domePts: Array<[number, number]> = [
     [0.001, 0],
     [footR * 0.86, 0],
@@ -707,9 +847,6 @@ function jyskHvilstedArmchair(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 8. JYSK ADSLEV Dining Armchair (54×58×82 cm)
-// Photo: Curved oatmeal-beige woven tub dining chair with continuous curved
-// back flowing seamlessly into sloped armrests, 7 crisp vertical stitched
-// backrest channels, thin seat pad, and 4 slender splayed natural oak legs.
 // ---------------------------------------------------------------------------
 function jyskAdslevChair(i: BuildInput): THREE.Group {
   const { w, d, h, primary, accent } = i;
@@ -741,75 +878,77 @@ function jyskAdslevChair(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 9. JYSK PEBRINGE Emerald Velvet Dining Chair (50×56×81 cm)
-// Photo: Deep emerald velvet scoop dining chair with continuous sweeping side
-// wings, smooth diamond-quilted emerald velvet across inner backrest & seat
-// top, and 4 slender tapered matte black steel legs.
+// Photo: Deep emerald velvet scoop dining chair with single continuous curved
+// tub shell + single continuous diamond-quilted inner backrest ribbon & quilted
+// seat top, and 4 slender tapered matte black steel legs.
 // ---------------------------------------------------------------------------
 function jyskPebringeChair(i: BuildInput): THREE.Group {
   const { w, d, h, primary, accent, primaryHex, product } = i;
   const g = new THREE.Group();
   const legH = 0.46;
   const isPhotoDefault = primaryHex.toLowerCase() === (product.colors[0]?.hex.toLowerCase() ?? '#344238');
-  const quiltMat = isPhotoDefault
-    ? photoTextileMat('pebringe-quilt', './textures/real/md-jysk-pebringe-quilt.jpg', {
-        repeatX: 1.5,
-        repeatY: 1.5,
+  const quiltBackMat = isPhotoDefault
+    ? photoTextileMat('pebringe-quilt-back', './textures/real/md-jysk-pebringe-quilt.jpg', {
+        repeatX: 1.6,
+        repeatY: 1.15,
+        roughness: 0.62,
+        sheen: 1.0,
+        sheenHex: '#4b6654',
+      })
+    : primary;
+  const quiltSeatMat = isPhotoDefault
+    ? photoTextileMat('pebringe-quilt-seat', './textures/real/md-jysk-pebringe-quilt.jpg', {
+        repeatX: 2.0,
+        repeatY: 2.0,
         roughness: 0.62,
         sheen: 1.0,
         sheenHex: '#4b6654',
       })
     : primary;
 
-  // 4 slender tapered matte black steel legs
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       g.add(splayedLeg(0.014, 0.009, legH, accent, sx * (w * 0.37), sz * (d * 0.34), sx * 0.08, sz * 0.09));
     }
   }
 
-  // Contoured padded velvet seat with smooth quilted top surface
   g.add(place(roundedBox(w * 0.88, 0.075, d * 0.8, 0.034, primary, 4), 0, legH + 0.032, 0.02));
-  g.add(place(roundedBox(w * 0.8, 0.024, d * 0.72, 0.012, quiltMat, 3), 0, legH + 0.064, 0.03));
+  g.add(place(roundedBox(w * 0.8, 0.024, d * 0.72, 0.012, quiltSeatMat, 3), 0, legH + 0.064, 0.03));
 
-  // Continuous smooth curved scoop shell (outer smooth velvet + quilted inner liner)
+  const backH = h - legH - 0.02;
   addTubShell(g, {
     w,
     d,
     seatY: legH + 0.03,
-    backH: h - legH - 0.02,
+    backH,
     armH: 0.145,
     wallT: 0.054,
     mat: primary,
-    innerMat: quiltMat,
     ribCount: 0,
     flare: 0.11,
   });
 
-  // Curved diamond-quilted inner backrest cushion panel
-  const backH = h - legH - 0.04;
-  const innerSegs = 9;
-  const startA = 0.18 * Math.PI;
-  const endA = 0.82 * Math.PI;
-  const stepA = (endA - startA) / innerSegs;
-  const irx = w * 0.42;
-  const irz = d * 0.38;
-  for (let k = 0; k < innerSegs; k++) {
-    const a = startA + (k + 0.5) * stepA;
-    const segW = Math.hypot(irx * Math.sin(a), irz * Math.cos(a)) * stepA * 1.15;
-    const panel = roundedBox(segW, backH, 0.032, 0.014, quiltMat, 3);
-    panel.position.set(Math.cos(a) * irx, legH + 0.03 + backH / 2, -Math.sin(a) * irz + d * 0.04);
-    panel.rotation.y = a - Math.PI / 2;
-    panel.rotateX(-0.11);
-    g.add(panel);
-  }
+  // Single continuous curved diamond-quilted inner backrest liner (exact contour height, continuous UVs)
+  const linerGeo = buildCurvedInnerLinerGeometry({
+    w,
+    d,
+    seatY: legH + 0.03,
+    backH,
+    armH: 0.145,
+    wallT: 0.054,
+    flare: 0.11,
+    startT: 0.12,
+    endT: 0.88,
+  });
+  const linerMesh = makeUvMesh(linerGeo, quiltBackMat, true);
+  linerMesh.userData.partRole = 'pebringe-quilt-back';
+  g.add(linerMesh);
 
   return g;
 }
 
 // ---------------------------------------------------------------------------
 // 10. JYSK LUNDUM Sculptural Travertine Coffee Table (120×60×45 cm)
-// Photo: Thick rounded-rectangle travertine stone slab top supported by
-// 2 thick vertical stone slab legs, EACH with a signature circular hole cutout!
 // ---------------------------------------------------------------------------
 function jyskLundumCoffeeTable(i: BuildInput): THREE.Group {
   const { w, d, h, primary } = i;
@@ -869,8 +1008,9 @@ function jyskLundumCoffeeTable(i: BuildInput): THREE.Group {
   legGeo.rotateY(Math.PI / 2);
 
   for (const sx of [-1, 1]) {
-    g.add(place(makeMesh(legGeo, primary), sx * (w * 0.32), 0, 0));
+    g.add(place(makeMesh(legGeo.clone(), primary), sx * (w * 0.32), 0, 0));
   }
+  legGeo.dispose();
 
   return g;
 }
@@ -946,28 +1086,30 @@ function jyskJungenDiningTable(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 14. JYSK LIMFJORDEN Natural Oak Platform Bed w/ Drawers (160×200 cm)
-// Photo: Chunky solid natural oak platform frame with wide corner footboard
-// stiles framing 2 recessed horizontal planks, flush side drawers with wood
-// shadow grooves (zero black metal bars), crisp white mattress, deep cobalt
-// navy blue duvet + light-blue sheet cuff + 2 plump navy pillows.
+// Photo: Chunky solid natural oak platform frame with proud corner footboard
+// stiles, natural adaptive wood shadow grooves, white mattress, cobalt-navy
+// duvet + light-blue sheet fold + 2 plump navy pillows.
 // ---------------------------------------------------------------------------
 function jyskLimfjordenBed(i: BuildInput): THREE.Group {
-  const { w, d, h, primary } = i;
+  const { w, d, h, primary, primaryHex } = i;
   const g = new THREE.Group();
   const frameH = 0.42;
   const headD = 0.065;
   const postW = 0.16;
-  const woodGroove = materials.product('oak', '#6e5237');
 
-  // Solid oak platform surround box (flush to floor)
-  g.add(place(roundedBox(w, frameH, d - headD, 0.008, primary), 0, frameH / 2, headD / 2));
+  // Derive recessed wood groove color dynamically from primaryHex so recoloring stays cohesive
+  const grooveHex = `#${new THREE.Color(primaryHex).multiplyScalar(0.62).getHexString()}`;
+  const woodGroove = materials.custom(`limfjorden-groove|${grooveHex}`, () =>
+    new THREE.MeshStandardMaterial({ color: grooveHex, roughness: 0.85, metalness: 0 }),
+  );
 
-  // Chunky footboard corner posts & 2 horizontal plank reveal grooves (natural oak shadow)
+  g.add(place(roundedBox(w - 0.004, frameH, d - headD, 0.008, primary), 0, frameH / 2, headD / 2));
+
+  // Proud corner footboard stiles (+2 mm avoids X-coplanar Z-fighting!)
   g.add(place(roundedBox(postW, frameH + 0.006, 0.08, 0.005, primary), -w / 2 + postW / 2, frameH / 2, d / 2 - 0.038));
   g.add(place(roundedBox(postW, frameH + 0.006, 0.08, 0.005, primary), w / 2 - postW / 2, frameH / 2, d / 2 - 0.038));
-  g.add(place(box(w - postW * 2, 0.008, 0.008, woodGroove), 0, frameH * 0.54, d / 2 + 0.001));
+  g.add(place(box(w - postW * 2, 0.008, 0.008, woodGroove), 0, frameH * 0.54, d / 2 + 0.002));
 
-  // Recessed side storage drawer seams in natural wood shadow tone
   for (const sx of [-1, 1]) {
     for (const dz of [-0.36, 0.36]) {
       g.add(place(box(0.006, 0.01, 0.58, woodGroove), sx * (w / 2 + 0.001), frameH * 0.74, dz + 0.08));
@@ -975,27 +1117,24 @@ function jyskLimfjordenBed(i: BuildInput): THREE.Group {
     }
   }
 
-  // Plank oak headboard
   g.add(place(roundedBox(w, h, headD, 0.008, primary), 0, h / 2, -d / 2 + headD / 2));
   g.add(place(box(w - 0.04, 0.007, 0.007, woodGroove), 0, h * 0.68, -d / 2 + headD + 0.001));
 
-  // White mattress + pale-blue cuff + rich cobalt-navy duvet & plump pillows (matching photo!)
   const mattressMat = materials.product('fabric', '#f6f5f2');
   const lightSheetMat = materials.product('linen', '#d2dfee');
   const navyDuvet = materials.product('linen', '#1f3a68');
   const mattressH = 0.24;
   const mattressY = frameH - 0.02 + mattressH / 2;
   const mattressTop = mattressY + mattressH / 2;
-  g.add(place(roundedBox(w - 0.08, mattressH, d - headD - 0.1, 0.045, mattressMat, 4), 0, mattressY, headD / 2));
+  g.add(place(roundedBox(w - 0.08, mattressH, d - headD - 0.06, 0.045, mattressMat, 4), 0, mattressY, headD / 2));
 
-  // Folded light-blue sheet accent below pillows
   g.add(place(roundedBox(w - 0.05, 0.04, 0.24, 0.018, lightSheetMat, 3), 0, mattressTop + 0.015, -d / 2 + headD + 0.54));
 
   const duvetD = (d - headD) * 0.72;
   g.add(place(roundedBox(w - 0.03, 0.095, duvetD, 0.046, navyDuvet, 4), 0, mattressTop + 0.032, d / 2 - duvetD / 2 - 0.05));
   for (const sx of [-1, 1]) {
-    const pil = softPillow((w - 0.22) / 2, 0.42, 0.16, navyDuvet, 12);
-    place(pil, sx * (w * 0.23), mattressTop + 0.12, -d / 2 + headD + 0.28);
+    const pil = softPillow((w - 0.22) / 2, 0.42, 0.16, navyDuvet, 12, false);
+    place(pil, sx * (w * 0.23), mattressTop + 0.12, -d / 2 + headD + 0.24);
     pil.rotation.x = -1.18;
     g.add(pil);
   }
@@ -1007,42 +1146,41 @@ function jyskLimfjordenBed(i: BuildInput): THREE.Group {
 // 15. TANDEM SOFT Upholstered Bed (160×200 / 180×200 cm)
 // Photo: Crisp matte ivory upholstered bed with asymmetric 8-panel vertical
 // stitched headboard ([15.4% | 4.4% | 4×15.1% | 4.4% | 15.4%]), clean padded
-// ivory surround on 4 low tapered dark charcoal corner feet, fitted dark
-// charcoal concentric-diamond jacquard bedspread with horizontal folded top
-// cuff, and 5 layered pillows (2 white back euro shams + 2 charcoal geometric
-// square pillows + 1 silver/charcoal chevron center lumbar pillow).
+// surround on 4 tapered corner feet (honoring i.accent), fitted dark charcoal
+// concentric-diamond jacquard bedspread with horizontal folded top cuff, and
+// 5 layered pillows resting flush against the headboard.
 // ---------------------------------------------------------------------------
 function tandemSoftBed(i: BuildInput): THREE.Group {
-  const { w, d, h, primary } = i;
+  const { w, d, h, primary, accent, primaryHex } = i;
   const g = new THREE.Group();
   const legH = 0.062;
   const frameH = 0.27;
   const headD = 0.1;
 
-  // 4 low slightly tapered dark charcoal corner feet matching TANDEM SOFT photo
-  const footMat = matteCharcoalFoot();
+  // 4 low slightly tapered corner feet honoring i.accent
   const footGeo = new THREE.CylinderGeometry(0.042, 0.031, legH, 4);
   footGeo.rotateY(Math.PI / 4);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const foot = makeMesh(footGeo.clone(), footMat);
+      const foot = makeMesh(footGeo.clone(), accent);
       foot.userData.partRole = 'bed-foot';
       g.add(place(foot, sx * (w / 2 - 0.11), legH / 2, sz * (d / 2 - 0.13)));
     }
   }
   footGeo.dispose();
 
-  // Crisp matte ivory upholstered surround frame (clean tailored edges)
+  // Crisp matte upholstered surround frame
   g.add(place(roundedBox(w, frameH, d - headD, 0.02, primary, 4), 0, legH + frameH / 2, headD / 2));
 
   // Asymmetric 8-panel vertical stitched headboard measured directly from TANDEM SOFT photo
   const headH = h - legH;
   const headW = w;
-  // Solid backing panel prevents any light leak through seams from oblique angles
   g.add(place(roundedBox(headW - 0.01, headH - 0.01, headD * 0.72, 0.012, primary, 2), 0, legH + headH / 2, -d / 2 + headD * 0.36));
 
-  const seamMat = materials.custom('tandem-soft-seam', () =>
-    new THREE.MeshStandardMaterial({ color: '#c4bfb7', roughness: 0.92, metalness: 0 }),
+  // Derive subtle recessed stitch seam tone dynamically from primaryHex
+  const seamHex = `#${new THREE.Color(primaryHex).multiplyScalar(0.83).getHexString()}`;
+  const seamMat = materials.custom(`tandem-soft-seam|${seamHex}`, () =>
+    new THREE.MeshStandardMaterial({ color: seamHex, roughness: 0.92, metalness: 0 }),
   );
   const panelRatios = [0.154, 0.044, 0.151, 0.151, 0.151, 0.151, 0.044, 0.154];
   let cursorX = -headW / 2;
@@ -1054,6 +1192,7 @@ function tandemSoftBed(i: BuildInput): THREE.Group {
     g.add(place(panel, px, legH + headH / 2, -d / 2 + headD * 0.72));
     if (k < panelRatios.length - 1) {
       const groove = box(0.004, headH - 0.02, 0.008, seamMat);
+      groove.userData.partRole = 'headboard-seam';
       g.add(place(groove, cursorX + pw, legH + headH / 2, -d / 2 + headD * 0.92));
     }
     cursorX += pw;
@@ -1077,38 +1216,35 @@ function tandemSoftBed(i: BuildInput): THREE.Group {
       sheenColor: new THREE.Color('#77767a'),
     }),
   );
-  const mattressW = w - 0.095;
-  const mattressD = d - headD - 0.085;
+  const mattressW = w - 0.09;
+  const mattressD = d - headD - 0.048;
   const mattressH = 0.25;
   const mattressY = legH + frameH - 0.055 + mattressH / 2;
   const mattressTop = mattressY + mattressH / 2;
 
   const duvetBody = roundedBox(mattressW, mattressH, mattressD, 0.042, duvetMat, 5);
   duvetBody.userData.partRole = 'duvet-pattern';
-  g.add(place(duvetBody, 0, mattressY, headD / 2 + 0.005));
+  g.add(place(duvetBody, 0, mattressY, headD / 2 - 0.014));
 
   // Folded horizontal textured charcoal throw/cuff layer across upper bed below the pillows
-  const cuffZ = -d / 2 + headD + 0.62;
+  const cuffZ = -d / 2 + headD + 0.58;
   const cuff = roundedBox(mattressW + 0.012, 0.044, 0.34, 0.02, cuffMat, 4);
   cuff.userData.partRole = 'duvet-cuff';
   g.add(place(cuff, 0, mattressTop + 0.01, cuffZ));
-  // Secondary crisp lower fold ridge matching layered photo drapery
   const cuffRidge = roundedBox(mattressW + 0.016, 0.024, 0.14, 0.011, cuffMat, 3);
   g.add(place(cuffRidge, 0, mattressTop + 0.018, cuffZ + 0.15));
 
-  // 5 layered upright plump pillows matching TANDEM SOFT photo:
-  // 1) 2 crisp white Euro back shams peeking out behind left & right
+  // 5 layered upright plump pillows resting flush against the headboard (zero air gap!)
   const euroMat = materials.product('fabric', '#e6e4e0');
   const euroW = Math.min(0.56, mattressW * 0.36);
   for (const sx of [-1, 1]) {
-    const euro = softPillow(euroW, 0.44, 0.14, euroMat, 12);
+    const euro = softPillow(euroW, 0.44, 0.14, euroMat, 12, false);
     euro.userData.partRole = 'pillow-euro';
-    place(euro, sx * (mattressW * 0.255), mattressTop + 0.2, -d / 2 + headD + 0.14);
+    place(euro, sx * (mattressW * 0.255), mattressTop + 0.2, -d / 2 + headD + 0.095);
     euro.rotation.x = -0.14;
     g.add(euro);
   }
 
-  // 2) 2 charcoal geometric-band square pillows mapped 1:1 with real photo crop
   const sqMat = photoTextileMat('tandem-soft-pillow-sq', './textures/real/md-tandem-soft-pillow-sq.jpg', {
     fit: true,
     roughness: 0.9,
@@ -1117,24 +1253,23 @@ function tandemSoftBed(i: BuildInput): THREE.Group {
   });
   const sqW = Math.min(0.52, mattressW * 0.33);
   for (const sx of [-1, 1]) {
-    const sq = softPillow(sqW, 0.46, 0.15, sqMat, 14);
+    const sq = softPillow(sqW, 0.46, 0.15, sqMat, 14, true);
     sq.userData.partRole = 'pillow-square';
-    place(sq, sx * (mattressW * 0.22), mattressTop + 0.215, -d / 2 + headD + 0.245);
+    place(sq, sx * (mattressW * 0.22), mattressTop + 0.215, -d / 2 + headD + 0.2);
     sq.rotation.x = -0.11;
     sq.rotation.y = -sx * 0.06;
     g.add(sq);
   }
 
-  // 3) 1 front-center silver/charcoal chevron lumbar pillow mapped 1:1 with real photo crop
   const lumMat = photoTextileMat('tandem-soft-pillow-lumbar', './textures/real/md-tandem-soft-pillow-lumbar.jpg', {
     fit: true,
     roughness: 0.88,
     sheen: 0.45,
     sheenHex: '#949396',
   });
-  const lumbar = softPillow(Math.min(0.5, mattressW * 0.31), 0.29, 0.13, lumMat, 14);
+  const lumbar = softPillow(Math.min(0.5, mattressW * 0.31), 0.29, 0.13, lumMat, 14, true);
   lumbar.userData.partRole = 'pillow-lumbar';
-  place(lumbar, 0, mattressTop + 0.14, -d / 2 + headD + 0.345);
+  place(lumbar, 0, mattressTop + 0.14, -d / 2 + headD + 0.305);
   lumbar.rotation.x = -0.09;
   g.add(lumbar);
 
@@ -1262,23 +1397,29 @@ function ambiantaTorinoCabinet(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 19. JYSK ODON Geometric Cream & Black Rug (135×190 / 200×300 cm)
-// Photo: Shaggy cream/ivory rug with bold asymmetric intersecting black lines.
 // Preserves native [0..1] BoxGeometry UVs so the photo maps 100% edge-to-edge.
 // ---------------------------------------------------------------------------
 function jyskOdonRug(i: BuildInput): THREE.Group {
   const { w, d, h, primaryHex, accentHex, product } = i;
   const g = new THREE.Group();
-  const isPhotoDefault = primaryHex.toLowerCase() === (product.colors[0]?.hex.toLowerCase() ?? '#cec7b8');
+  const defaultPrimary = product.colors[0]?.hex.toLowerCase() ?? '#cec7b8';
+  const defaultAccent = product.accentColors[0]?.hex.toLowerCase() ?? '#252422';
+  const isPhotoDefault =
+    primaryHex.toLowerCase() === defaultPrimary && accentHex.toLowerCase() === defaultAccent;
 
   let rugMat: THREE.Material;
   if (isPhotoDefault) {
     rugMat = materials.custom('odon-rug-real-photo', () => {
-      const tex = sharedTexLoader.load('./textures/real/md-jysk-odon-rug.jpg');
+      const mat = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0 });
+      const tex = sharedTexLoader.load('./textures/real/md-jysk-odon-rug.jpg', () => {
+        mat.needsUpdate = true;
+      });
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.anisotropy = 8;
-      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0 });
+      mat.map = tex;
+      return mat;
     });
   } else {
     const key = `odon-rug|${primaryHex}|${accentHex}`;
@@ -1315,7 +1456,6 @@ function jyskOdonRug(i: BuildInput): THREE.Group {
     });
   }
 
-  // Keep native [0..1] UVs (do NOT call makeMesh/applyMetricUV which breaks non-repeating photos!)
   const body = makeUvMesh(new THREE.BoxGeometry(w, h, d), rugMat, false);
   body.receiveShadow = true;
   g.add(place(body, 0, h / 2, 0));
@@ -1405,22 +1545,25 @@ function jyskObstrupMirror(i: BuildInput): THREE.Group {
 // ---------------------------------------------------------------------------
 // 22. JYSK KRISTOF Matte Mushroom Dome Lamp
 // Photo: Smooth matte white painted hemispherical dome shade, slim metallic
-// stem, circular weighted disc base with small front metallic touch dimmer.
+// stem connecting directly into the upper bulb socket inside the dome (zero
+// gap!), circular weighted disc base with small front metallic touch dimmer.
 // ---------------------------------------------------------------------------
 function jyskKristofLamp(i: BuildInput): THREE.Group {
   const { w, h, primary, accent } = i;
   const g = new THREE.Group();
   const r = Math.min(0.21, w / 2);
+  const domeH = Math.min(0.24, h * 0.3);
 
   g.add(place(cylinder(r * 0.56, r * 0.6, 0.03, primary, 40), 0, 0.015, 0));
-  // Signature tiny metallic touch dimmer button on top front of base
   g.add(place(cylinder(0.01, 0.01, 0.006, brushedChrome(), 16), 0, 0.032, r * 0.32));
 
-  const stemH = h * 0.72;
-  g.add(place(cylinder(0.01, 0.01, stemH, accent, 16), 0, stemH / 2 + 0.025, 0));
+  // Stem rises seamlessly from base into the bulb socket inside the dome
+  const stemH = Math.max(0.18, h - domeH * 0.72 - 0.025);
+  const stem = place(cylinder(0.01, 0.01, stemH, accent, 16), 0, stemH / 2 + 0.025, 0);
+  stem.userData.partRole = 'lamp-stem';
+  g.add(stem);
 
   const domePts: Array<[number, number]> = [];
-  const domeH = Math.min(0.24, h * 0.3);
   for (let k = 0; k <= 18; k++) {
     const t = (k / 18) * (Math.PI / 2);
     domePts.push([Math.sin(t) * r, Math.cos(t) * domeH]);
@@ -1430,7 +1573,9 @@ function jyskKristofLamp(i: BuildInput): THREE.Group {
     m.side = THREE.DoubleSide;
     return m;
   });
-  g.add(place(lathe(domePts, domeMat, 48), 0, h - domeH, 0));
+  const dome = place(lathe(domePts, domeMat, 48), 0, h - domeH, 0);
+  dome.userData.partRole = 'lamp-dome';
+  g.add(dome);
 
   const bulbMat = materials.custom('bulb', () => {
     const m = new THREE.MeshStandardMaterial({
@@ -1450,29 +1595,29 @@ function jyskKristofLamp(i: BuildInput): THREE.Group {
 
 // ---------------------------------------------------------------------------
 // 23. JYSK ANDERSEN Cascading Pothos Ivy Plant (in matte black pot)
-// Photo: Matte black tapered nursery pot with lush trailing heart-shaped deep
-// green pothos leaves cascading over the front/sides on slender green vines.
+// Photo: Matte black tapered pot with continuous curved drooping TubeGeometry
+// pothos vines threading directly through every heart-shaped leaf, batched
+// into 5 total draw calls and cleanly scaled to catalog height.
 // ---------------------------------------------------------------------------
 function jyskAndersenPlant(i: BuildInput): THREE.Group {
   const { w, h, primary } = i;
   const g = new THREE.Group();
-  const potH = Math.min(0.36, h * 0.32);
-  const potTopR = Math.min(0.18, w * 0.24);
+  const potH = Math.min(0.46, Math.max(0.22, h * 0.36));
+  const potTopR = Math.min(0.22, Math.max(0.12, w * 0.28));
   const potBotR = potTopR * 0.74;
 
-  // Tapered pot + soil disc
   g.add(place(cylinder(potTopR, potBotR, potH, primary, 28), 0, potH / 2, 0));
   const soilMat = materials.custom('andersen-soil', () =>
     new THREE.MeshStandardMaterial({ color: '#2b221b', roughness: 0.96, metalness: 0 }),
   );
   g.add(place(cylinder(potTopR * 0.92, potTopR * 0.92, 0.015, soilMat, 20), 0, potH - 0.01, 0));
 
-  // Heart-shaped pothos leaf shape
   const leafShape = new THREE.Shape();
   leafShape.moveTo(0, 0);
-  leafShape.bezierCurveTo(0.048, 0.018, 0.064, 0.075, 0, 0.13);
-  leafShape.bezierCurveTo(-0.064, 0.075, -0.048, 0.018, 0, 0);
-  const leafGeo = new THREE.ShapeGeometry(leafShape, 8);
+  leafShape.bezierCurveTo(0.055, 0.02, 0.072, 0.085, 0, 0.15);
+  leafShape.bezierCurveTo(-0.072, 0.085, -0.055, 0.02, 0, 0);
+  const leafTemplate = new THREE.ShapeGeometry(leafShape, 8);
+
   const leafMat = materials.custom('andersen-leaf', () =>
     new THREE.MeshStandardMaterial({ color: '#39552d', roughness: 0.46, metalness: 0.02, side: THREE.DoubleSide }),
   );
@@ -1483,36 +1628,48 @@ function jyskAndersenPlant(i: BuildInput): THREE.Group {
     new THREE.MeshStandardMaterial({ color: '#4c6b2f', roughness: 0.65, metalness: 0 }),
   );
 
-  const scaleFactor = Math.max(0.75, Math.min(1.6, h / 0.85));
+  const crownRise = Math.max(0.24, h - potH);
+  const leafScale = Math.max(0.85, Math.min(1.55, h / 0.85));
+  const stemGeos: THREE.BufferGeometry[] = [];
+  const darkLeafGeos: THREE.BufferGeometry[] = [];
+  const lightLeafGeos: THREE.BufferGeometry[] = [];
+  const tmpObj = new THREE.Object3D();
 
-  // Upper crown stems + cascading trailing vines draped over pot edge
-  const vineAngles = [0, 0.55, 1.15, 1.85, 2.5, 3.25, 4.1, 4.95, 5.65];
+  // 9 vines: 5 lush trailing cascades + 4 upright arching crown stems matching catalog height
+  const vineAngles = [0, 0.58, 1.18, 1.88, 2.52, 3.28, 4.12, 4.96, 5.66];
   for (let v = 0; v < vineAngles.length; v++) {
     const ang = vineAngles[v];
-    const isLongTrail = v < 5;
-    const nodes = isLongTrail ? 6 : 4;
-    for (let n = 0; n < nodes; n++) {
-      const t = n / Math.max(1, nodes - 1);
-      const radial = potTopR * (0.28 + t * (isLongTrail ? 1.55 : 0.95));
-      const arcY = potH + Math.sin(t * Math.PI * 0.85) * 0.18 * scaleFactor - t * t * (isLongTrail ? potH * 0.92 : 0.04);
-      const lx = Math.cos(ang) * radial;
-      const lz = Math.sin(ang) * radial;
-      const leaf = makeUvMesh(leafGeo.clone(), (v + n) % 3 === 0 ? leafMatLight : leafMat, true);
-      const s = scaleFactor * (0.88 - t * 0.16);
-      leaf.scale.setScalar(s);
-      leaf.position.set(lx, Math.max(0.05, arcY), lz);
-      leaf.rotation.set(0.45 + t * 0.95, -ang + Math.PI / 2, (n % 2 === 0 ? 1 : -1) * 0.28);
-      g.add(leaf);
-    }
-    // Thin stem arc from pot center outward
-    const stemLen = potTopR * (isLongTrail ? 1.4 : 0.9);
-    const stem = cylinder(0.004, 0.003, stemLen, stemMat, 6);
-    stem.position.set(Math.cos(ang) * stemLen * 0.45, potH + 0.06, Math.sin(ang) * stemLen * 0.45);
-    stem.rotation.set(0, -ang, -Math.PI * 0.35);
-    g.add(stem);
-  }
-  leafGeo.dispose();
+    const isTrail = v < 5;
+    const nodes = isTrail ? 6 : 5;
+    const curvePts: THREE.Vector3[] = [new THREE.Vector3(Math.cos(ang) * potTopR * 0.2, potH - 0.02, Math.sin(ang) * potTopR * 0.2)];
 
+    for (let n = 0; n < nodes; n++) {
+      const t = (n + 1) / nodes;
+      const radial = isTrail ? potTopR * (0.35 + t * 1.45) : potTopR * (0.25 + t * 1.05);
+      const y = isTrail
+        ? Math.max(0.06, potH + Math.sin(t * Math.PI * 0.72) * (crownRise * 0.65) - t * t * (potH * 0.88))
+        : potH + Math.sin(t * Math.PI * 0.65) * crownRise * 0.92;
+      const pt = new THREE.Vector3(Math.cos(ang) * radial, y, Math.sin(ang) * radial);
+      curvePts.push(pt);
+
+      const lg = leafTemplate.clone();
+      const s = leafScale * (0.95 - t * 0.2);
+      tmpObj.position.copy(pt);
+      tmpObj.scale.setScalar(s);
+      tmpObj.rotation.set(isTrail ? 0.5 + t * 0.9 : 0.35 + t * 0.35, -ang + Math.PI / 2, (n % 2 === 0 ? 1 : -1) * 0.28);
+      tmpObj.updateMatrix();
+      lg.applyMatrix4(tmpObj.matrix);
+      ((v + n) % 3 === 0 ? lightLeafGeos : darkLeafGeos).push(lg);
+    }
+
+    const curve = new THREE.CatmullRomCurve3(curvePts);
+    stemGeos.push(new THREE.TubeGeometry(curve, 12, 0.005, 5, false));
+  }
+
+  leafTemplate.dispose();
+  g.add(mergeInto(stemGeos, stemMat, true));
+  g.add(mergeInto(darkLeafGeos, leafMat, true));
+  g.add(mergeInto(lightLeafGeos, leafMatLight, true));
   return g;
 }
 

@@ -476,7 +476,7 @@
       "id": "md-jysk-hellerup-sectional",
       "brand": "JYSK",
       "store": "JYSK Moldova",
-      "name": "Colțar HELLERUP cu șezlong",
+      "name": "Canapea HELLERUP 3 locuri",
       "category": "Sofas",
       "builder": "sectionalSofa",
       "style": "right",
@@ -499,9 +499,9 @@
       "placement": "floor",
       "sizes": [
         {
-          "name": "230 × 150 × 83 cm",
-          "w": 2.3,
-          "d": 1.5,
+          "name": "210 × 92 × 83 cm",
+          "w": 2.1,
+          "d": 0.92,
           "h": 0.83
         }
       ],
@@ -524,10 +524,24 @@
         "linen"
       ],
       "accentMaterials": [
+        "walnut",
         "oak",
         "metal"
       ],
-      "accentColors": "wood",
+      "accentColors": [
+        {
+          "name": "Nuc Închis (Exact Photo)",
+          "hex": "#4a281d"
+        },
+        {
+          "name": "Stejar",
+          "hex": "#e8d2b0"
+        },
+        {
+          "name": "Negru Mat",
+          "hex": "#262628"
+        }
+      ],
       "photoTexture": "./textures/real/md-jysk-hellerup-sectional.jpg"
     },
     {
@@ -1138,11 +1152,24 @@
         "linen"
       ],
       "accentMaterials": [
+        "metal",
         "oak",
-        "walnut",
-        "metal"
+        "walnut"
       ],
-      "accentColors": "wood",
+      "accentColors": [
+        {
+          "name": "Antracit Mat (Exact Photo)",
+          "hex": "#272628"
+        },
+        {
+          "name": "Stejar",
+          "hex": "#e8d2b0"
+        },
+        {
+          "name": "Nuc",
+          "hex": "#5a4232"
+        }
+      ],
       "photoTexture": "./textures/real/md-tandem-soft-bed.jpg"
     },
     {
@@ -1390,7 +1417,20 @@
         "metal",
         "brass"
       ],
-      "accentColors": "metal"
+      "accentColors": [
+        {
+          "name": "Crom (Exact Photo)",
+          "hex": "#d4d7da"
+        },
+        {
+          "name": "Negru Mat",
+          "hex": "#262628"
+        },
+        {
+          "name": "Alamă",
+          "hex": "#c9a45c"
+        }
+      ]
     },
     {
       "id": "md-jysk-odon-rug",

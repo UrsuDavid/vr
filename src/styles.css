@@ -357,11 +357,13 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background 0.14s ease, opacity 0.18s ease;
+  transition: background-color 140ms var(--ease-out), opacity 180ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
-.drawer-toggle:hover {
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .drawer-toggle:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .drawer-toggle.left {
@@ -407,11 +409,13 @@ body {
   padding: 5px 10px;
   border-radius: 7px;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
-.tab-btn:hover {
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .tab-btn:hover {
+    color: var(--text);
+  }
 }
 
 .tab-btn.active {
@@ -1073,12 +1077,14 @@ input[type='range']::-webkit-slider-thumb:hover {
   font-size: 0.96em;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
-.menu-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .menu-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+  }
 }
 
 .menu-nav-btn.active {
