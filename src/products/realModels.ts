@@ -988,52 +988,57 @@ function ambiantaTorinoCabinet(i: BuildInput): THREE.Group {
 // Photo: Shaggy cream/ivory rug with bold asymmetric intersecting black lines!
 // ---------------------------------------------------------------------------
 function jyskOdonRug(i: BuildInput): THREE.Group {
-  const { w, d, h, primaryHex, accentHex } = i;
+  const { w, d, h, primaryHex, accentHex, product } = i;
   const g = new THREE.Group();
+  const isPhotoDefault = primaryHex.toLowerCase() === (product.colors[0]?.hex.toLowerCase() ?? '#cec7b8');
 
-  const key = `odon-rug|${primaryHex}|${accentHex}`;
-  const rugMat = materials.custom(key, () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = primaryHex;
-      ctx.fillRect(0, 0, 512, 512);
-      // Subtle woven pile speckles
-      for (let k = 0; k < 4000; k++) {
-        const rx = (k * 97) % 512;
-        const ry = (k * 173 + Math.floor(k / 512) * 31) % 512;
-        ctx.fillStyle = k % 2 === 0 ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.04)';
-        ctx.fillRect(rx, ry, 2, 2);
+  let rugMat: THREE.Material;
+  if (isPhotoDefault) {
+    rugMat = materials.custom('odon-rug-real-photo', () => {
+      const loader = new THREE.TextureLoader();
+      const tex = loader.load('./textures/real/md-jysk-odon-rug.jpg');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0 });
+    });
+  } else {
+    const key = `odon-rug|${primaryHex}|${accentHex}`;
+    rugMat = materials.custom(key, () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = primaryHex;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = accentHex === '#ffffff' ? '#252422' : accentHex;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        const lines: Array<[number, number, number, number]> = [
+          [0, 210, 512, 232],
+          [278, 0, 224, 512],
+          [44, 0, 152, 218],
+          [14, 212, 210, 512],
+          [258, 120, 428, 0],
+          [244, 340, 468, 512],
+        ];
+        for (const [x1, y1, x2, y2] of lines) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
       }
-      // Exact JYSK ODON asymmetric intersecting dark geometric lines
-      ctx.strokeStyle = accentHex === '#ffffff' ? '#252422' : accentHex;
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      const lines: Array<[number, number, number, number]> = [
-        [0, 210, 512, 232],
-        [278, 0, 224, 512],
-        [44, 0, 152, 218],
-        [14, 212, 210, 512],
-        [258, 120, 428, 0],
-        [244, 340, 468, 512],
-      ];
-      for (const [x1, y1, x2, y2] of lines) {
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0 });
-  });
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0 });
+    });
+  }
 
-  const body = roundedBox(w, h, d, 0.004, rugMat, 2);
-  body.castShadow = false;
+  // Use BoxGeometry so top face has exact 0..1 UVs matching the 1:1 cropped rug photo!
+  const body = makeMesh(new THREE.BoxGeometry(w, h, d), rugMat, false);
+  body.receiveShadow = true;
   g.add(place(body, 0, h / 2, 0));
   return g;
 }

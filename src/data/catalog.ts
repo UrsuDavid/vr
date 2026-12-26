@@ -137,6 +137,8 @@ export function parseCatalog(data: unknown): Product[] {
     if (url) product.url = url;
     const image = str(p, 'image', id, true);
     if (image) product.image = image;
+    const photoTexture = str(p, 'photoTexture', id, true);
+    if (photoTexture) product.photoTexture = photoTexture;
     const sku = str(p, 'sku', id, true);
     if (sku) product.sku = sku;
     const stockNote = str(p, 'stockNote', id, true);

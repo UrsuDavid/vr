@@ -6,7 +6,7 @@ import { getProduct } from '../data/catalog';
  * curated room presets built with real verified store products, and persistence.
  */
 
-const STORAGE_KEY = 'vr-interior-studio.current.v3';
+const STORAGE_KEY = 'vr-interior-studio.current.v4';
 const SAVED_KEY = 'vr-interior-studio.saved.v1';
 const MAX_HISTORY = 60;
 
@@ -55,7 +55,7 @@ export function createLivingRoomPreset(): Design {
         productId: 'md-jysk-odon-rug',
         sizeIndex: 1,
         scale: [1, 1, 1],
-        color: '#e5dfd4',
+        color: '#cec7b8',
         material: 'wool',
         accentColor: '#252422',
         accentMaterial: 'wool',
@@ -67,8 +67,8 @@ export function createLivingRoomPreset(): Design {
         productId: 'md-jysk-balka-sofa',
         sizeIndex: 0,
         scale: [1, 1, 1],
-        color: '#b8aa99',
-        material: 'fabric',
+        color: '#b3a092',
+        material: 'suede',
         accentColor: '#e8d2b0',
         accentMaterial: 'oak',
         position: [-0.45, 0, -1.78],
@@ -79,9 +79,9 @@ export function createLivingRoomPreset(): Design {
         productId: 'md-jysk-lundum-coffee-table',
         sizeIndex: 0,
         scale: [1, 1, 1],
-        color: '#dfd5c5',
+        color: '#989187',
         material: 'travertine',
-        accentColor: '#dfd5c5',
+        accentColor: '#989187',
         accentMaterial: 'travertine',
         position: [-0.45, 0, -0.48],
         rotationY: 0,
@@ -91,8 +91,8 @@ export function createLivingRoomPreset(): Design {
         productId: 'md-jysk-udsbjerg-armchair',
         sizeIndex: 0,
         scale: [1, 1, 1],
-        color: '#cec6bc',
-        material: 'fabric',
+        color: '#ccc2bf',
+        material: 'suede',
         accentColor: '#e8d2b0',
         accentMaterial: 'oak',
         position: [1.22, 0, -0.72],
@@ -103,9 +103,9 @@ export function createLivingRoomPreset(): Design {
         productId: 'md-jysk-lundeborg-side-table',
         sizeIndex: 0,
         scale: [1, 1, 1],
-        color: '#e2d8c7',
+        color: '#d2cbbd',
         material: 'travertine',
-        accentColor: '#e2d8c7',
+        accentColor: '#d2cbbd',
         accentMaterial: 'travertine',
         position: [-1.85, 0, -1.72],
         rotationY: 0,
@@ -127,7 +127,7 @@ export function createLivingRoomPreset(): Design {
         productId: 'md-jysk-krondal-tv',
         sizeIndex: 0,
         scale: [1, 1, 1],
-        color: '#e8dac6',
+        color: '#c5c0bc',
         material: 'travertine',
         accentColor: '#262628',
         accentMaterial: 'metal',

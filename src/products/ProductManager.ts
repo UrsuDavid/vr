@@ -183,7 +183,11 @@ export class ProductManager {
     const h = Math.max(0.01, size.h * item.scale[1]);
     const d = Math.max(0.02, size.d * item.scale[2]);
 
-    const primary = materials.product(item.material, item.color);
+    const defaultPhotoHex = product.colors[0]?.hex.toLowerCase();
+    const usePhotoTex = Boolean(product.photoTexture) && item.color.toLowerCase() === defaultPhotoHex;
+    const primary = usePhotoTex
+      ? materials.photoProduct(item.material, product.photoTexture!, item.color)
+      : materials.product(item.material, item.color);
     const accent = materials.product(item.accentMaterial, item.accentColor);
 
     if (product.model) {

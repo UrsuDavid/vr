@@ -95,6 +95,7 @@ export type GraphicsQuality = 'performance' | 'balanced' | 'high' | 'ultra';
 /** Physically based surface presets. */
 export type MaterialKind =
   | 'fabric'
+  | 'suede'
   | 'linen'
   | 'velvet'
   | 'boucle'
@@ -116,6 +117,7 @@ export type MaterialKind =
 
 export const MATERIAL_KINDS: MaterialKind[] = [
   'fabric',
+  'suede',
   'linen',
   'velvet',
   'boucle',
@@ -182,6 +184,8 @@ export interface Product {
   sku?: string;
   /** Official store product photo URL. */
   image?: string;
+  /** Seamless tileable material texture cropped directly from the official product photo. */
+  photoTexture?: string;
   /** Direct link to the product page on the retailer's website. */
   url?: string;
   /** Optional glTF/GLB model URL. When present it replaces the procedural builder. */

@@ -187,8 +187,8 @@
       ],
       "colors": [
         {
-          "name": "Nisipiu / Sand (Photo)",
-          "hex": "#b8aa99"
+          "name": "Nisipiu Suede (Exact Photo)",
+          "hex": "#b3a092"
         },
         {
           "name": "Gri deschis",
@@ -204,8 +204,8 @@
         }
       ],
       "materials": [
+        "suede",
         "fabric",
-        "boucle",
         "linen"
       ],
       "accentMaterials": [
@@ -213,7 +213,8 @@
         "walnut",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-balka-sofa.jpg"
     },
     {
       "id": "md-jysk-ildved-sofa",
@@ -249,8 +250,8 @@
       ],
       "colors": [
         {
-          "name": "Bej-Gri (Photo)",
-          "hex": "#a9a6a1"
+          "name": "Gri Heather (Exact Photo)",
+          "hex": "#8b8587"
         },
         {
           "name": "Nisipiu",
@@ -263,14 +264,15 @@
       ],
       "materials": [
         "fabric",
-        "linen",
-        "boucle"
+        "suede",
+        "linen"
       ],
       "accentMaterials": [
         "oak",
         "walnut"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-ildved-sofa.jpg"
     },
     {
       "id": "md-jysk-harndrup-sofa",
@@ -306,8 +308,8 @@
       ],
       "colors": [
         {
-          "name": "Bleumarin (Photo)",
-          "hex": "#23334c"
+          "name": "Bleumarin (Exact Photo)",
+          "hex": "#293a4a"
         },
         {
           "name": "Gri",
@@ -320,13 +322,15 @@
       ],
       "materials": [
         "fabric",
+        "suede",
         "velvet"
       ],
       "accentMaterials": [
         "metal",
         "oak"
       ],
-      "accentColors": "metal"
+      "accentColors": "metal",
+      "photoTexture": "./textures/real/md-jysk-harndrup-sofa.jpg"
     },
     {
       "id": "md-tandem-milano-sectional",
@@ -371,8 +375,8 @@
       ],
       "colors": [
         {
-          "name": "Greige / Nisipiu (Photo)",
-          "hex": "#c8bfb0"
+          "name": "Taupe Suede (Exact Photo)",
+          "hex": "#716861"
         },
         {
           "name": "Crem",
@@ -392,18 +396,18 @@
         }
       ],
       "materials": [
+        "suede",
         "boucle",
         "velvet",
-        "fabric",
-        "linen",
-        "leather"
+        "fabric"
       ],
       "accentMaterials": [
         "metal",
         "walnut",
         "oak"
       ],
-      "accentColors": "metal"
+      "accentColors": "metal",
+      "photoTexture": "./textures/real/md-tandem-milano-sectional.jpg"
     },
     {
       "id": "md-confort-milan-sectional",
@@ -439,8 +443,8 @@
       ],
       "colors": [
         {
-          "name": "Terracotta Rose (Photo)",
-          "hex": "#9f5c5c"
+          "name": "Marsala Suede (Exact Photo)",
+          "hex": "#905552"
         },
         {
           "name": "Nisipiu",
@@ -456,17 +460,17 @@
         }
       ],
       "materials": [
+        "suede",
         "velvet",
-        "fabric",
-        "boucle",
-        "leather"
+        "fabric"
       ],
       "accentMaterials": [
         "walnut",
         "oak",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-confort-milan-sectional.jpg"
     },
     {
       "id": "md-jysk-hellerup-sectional",
@@ -559,8 +563,8 @@
       ],
       "colors": [
         {
-          "name": "Bej / Oatmeal (Photo)",
-          "hex": "#cec6bc"
+          "name": "Bej Suede (Exact Photo)",
+          "hex": "#ccc2bf"
         },
         {
           "name": "Gri",
@@ -572,15 +576,16 @@
         }
       ],
       "materials": [
-        "velvet",
+        "suede",
         "fabric",
-        "boucle"
+        "velvet"
       ],
       "accentMaterials": [
         "oak",
         "walnut"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-udsbjerg-armchair.jpg"
     },
     {
       "id": "md-jysk-hvilsted-armchair",
@@ -617,8 +622,8 @@
       ],
       "colors": [
         {
-          "name": "Crem Plușat (Photo)",
-          "hex": "#e5e1d8"
+          "name": "Crem Sherpa (Exact Photo)",
+          "hex": "#c5bdb9"
         },
         {
           "name": "Nisipiu",
@@ -632,13 +637,14 @@
       "materials": [
         "boucle",
         "wool",
-        "fabric"
+        "suede"
       ],
       "accentMaterials": [
         "oak",
         "walnut"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-hvilsted-armchair.jpg"
     },
     {
       "id": "md-jysk-adslev-chair",
@@ -674,8 +680,8 @@
       ],
       "colors": [
         {
-          "name": "Bej / Stejar (Photo)",
-          "hex": "#d5cdc1"
+          "name": "Bej Țesut (Exact Photo)",
+          "hex": "#bfb4aa"
         },
         {
           "name": "Gri",
@@ -688,13 +694,15 @@
       ],
       "materials": [
         "fabric",
-        "velvet"
+        "suede",
+        "linen"
       ],
       "accentMaterials": [
         "oak",
         "walnut"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-adslev-chair.jpg"
     },
     {
       "id": "md-jysk-pebringe-chair",
@@ -730,8 +738,8 @@
       ],
       "colors": [
         {
-          "name": "Catifea Verde (Photo)",
-          "hex": "#234033"
+          "name": "Catifea Verde (Exact Photo)",
+          "hex": "#344238"
         },
         {
           "name": "Gri",
@@ -744,13 +752,15 @@
       ],
       "materials": [
         "velvet",
+        "suede",
         "fabric"
       ],
       "accentMaterials": [
         "metal",
         "oak"
       ],
-      "accentColors": "metal"
+      "accentColors": "metal",
+      "photoTexture": "./textures/real/md-jysk-pebringe-chair.jpg"
     },
     {
       "id": "md-jysk-lundum-coffee-table",
@@ -786,8 +796,8 @@
       ],
       "colors": [
         {
-          "name": "Travertin (Photo)",
-          "hex": "#dfd5c5"
+          "name": "Travertin Gri (Exact Photo)",
+          "hex": "#989187"
         },
         {
           "name": "Marmură Albă",
@@ -799,14 +809,15 @@
         }
       ],
       "materials": [
-        "marble",
-        "travertine"
+        "travertine",
+        "marble"
       ],
       "accentMaterials": [
         "metal",
         "brass"
       ],
-      "accentColors": "metal"
+      "accentColors": "metal",
+      "photoTexture": "./textures/real/md-jysk-lundum-coffee-table.jpg"
     },
     {
       "id": "md-jysk-daugbjerg-coffee-table",
@@ -840,17 +851,34 @@
           "h": 0.45
         }
       ],
-      "colors": "wood",
+      "colors": [
+        {
+          "name": "Stejar Auriu (Exact Photo)",
+          "hex": "#9f744b"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri",
+          "hex": "#8e8c89"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        }
+      ],
       "materials": [
         "oak",
-        "walnut",
-        "ash"
+        "walnut"
       ],
       "accentMaterials": [
         "oak",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-daugbjerg-coffee-table.jpg"
     },
     {
       "id": "md-jysk-lundeborg-side-table",
@@ -887,8 +915,8 @@
       ],
       "colors": [
         {
-          "name": "Travertin (Photo)",
-          "hex": "#e2d8c7"
+          "name": "Travertin Crem (Exact Photo)",
+          "hex": "#d2cbbd"
         },
         {
           "name": "Marmură Albă",
@@ -896,14 +924,15 @@
         }
       ],
       "materials": [
-        "marble",
-        "travertine"
+        "travertine",
+        "marble"
       ],
       "accentMaterials": [
         "travertine",
         "marble"
       ],
-      "accentColors": "stone"
+      "accentColors": "stone",
+      "photoTexture": "./textures/real/md-jysk-lundeborg-side-table.jpg"
     },
     {
       "id": "md-jysk-jungen-dining-table",
@@ -945,17 +974,34 @@
           "price": 155
         }
       ],
-      "colors": "wood",
+      "colors": [
+        {
+          "name": "Stejar Masiv (Exact Photo)",
+          "hex": "#b2946f"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri",
+          "hex": "#8e8c89"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        }
+      ],
       "materials": [
         "oak",
-        "walnut",
-        "ash"
+        "walnut"
       ],
       "accentMaterials": [
         "oak",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-jungen-dining-table.jpg"
     },
     {
       "id": "md-jysk-limfjorden-bed",
@@ -997,17 +1043,34 @@
           "price": 299
         }
       ],
-      "colors": "wood",
+      "colors": [
+        {
+          "name": "Stejar Natural (Exact Photo)",
+          "hex": "#b89575"
+        },
+        {
+          "name": "Nisipiu",
+          "hex": "#d8cbb5"
+        },
+        {
+          "name": "Gri",
+          "hex": "#8e8c89"
+        },
+        {
+          "name": "Antracit",
+          "hex": "#4a4b4e"
+        }
+      ],
       "materials": [
         "oak",
-        "walnut",
-        "ash"
+        "walnut"
       ],
       "accentMaterials": [
         "oak",
         "metal"
       ],
-      "accentColors": "wood"
+      "accentColors": "wood",
+      "photoTexture": "./textures/real/md-jysk-limfjorden-bed.jpg"
     },
     {
       "id": "md-tandem-soft-bed",
@@ -1115,8 +1178,8 @@
       ],
       "colors": [
         {
-          "name": "Travertin (Photo)",
-          "hex": "#dfd8ce"
+          "name": "Travertin Deschis (Exact Photo)",
+          "hex": "#c5c0bc"
         },
         {
           "name": "Stejar",
@@ -1128,7 +1191,7 @@
         }
       ],
       "materials": [
-        "marble",
+        "travertine",
         "oak",
         "lacquer"
       ],
@@ -1136,7 +1199,8 @@
         "metal",
         "oak"
       ],
-      "accentColors": "metal"
+      "accentColors": "metal",
+      "photoTexture": "./textures/real/md-jysk-krondal-tv.jpg"
     },
     {
       "id": "md-ambianta-duet-tv",
@@ -1354,8 +1418,8 @@
       ],
       "colors": [
         {
-          "name": "Crem / Linii Negre (Photo)",
-          "hex": "#e5dfd4"
+          "name": "Crem / Linii Negre (Exact Photo)",
+          "hex": "#cec7b8"
         },
         {
           "name": "Gri Deschis",

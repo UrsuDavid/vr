@@ -23,6 +23,7 @@ interface PresetSpec {
 
 const PRODUCT_PRESETS: Record<MaterialKind, PresetSpec> = {
   fabric: { tex: 'fabric', normal: 1.15, sheen: 0.72, sheenRoughness: 0.72, envIntensity: 0.5 },
+  suede: { tex: 'suede', normal: 0.95, sheen: 0.9, sheenRoughness: 0.52, envIntensity: 0.42 },
   linen: { tex: 'linen', normal: 1.05, sheen: 0.45, sheenRoughness: 0.82, envIntensity: 0.45 },
   velvet: { tex: 'velvet', normal: 0.55, sheen: 1, sheenRoughness: 0.28, envIntensity: 0.62 },
   boucle: { tex: 'boucle', normal: 1.45, sheen: 0.65, sheenRoughness: 0.88, envIntensity: 0.42 },
@@ -81,6 +82,7 @@ const WALL_NORMAL: Record<WallFinish, number> = {
 
 export class MaterialLibrary {
   private readonly cache = new Map<string, THREE.Material>();
+  private readonly texLoader = new THREE.TextureLoader();
 
   /** Material for a product surface in a given colour. */
   product(kind: MaterialKind, hex: string): THREE.MeshPhysicalMaterial {
@@ -122,6 +124,56 @@ export class MaterialLibrary {
       mat.specularIntensity = 1;
       mat.side = THREE.DoubleSide;
     }
+    this.cache.set(key, mat);
+    return mat;
+  }
+
+  /**
+   * True 1:1 photo-sampled PBR material: wraps the seamless real-photo swatch
+   * cropped directly from the retailer's official product photograph onto the
+   * 3D mesh with full 512px tactile normal, roughness, and textile sheen maps.
+   */
+  photoProduct(kind: MaterialKind, photoUrl: string, fallbackHex: string, repeatPerMeter = 2.6): THREE.MeshPhysicalMaterial {
+    const key = `photo|${kind}|${photoUrl}|${repeatPerMeter}`;
+    const hit = this.cache.get(key);
+    if (hit) return hit as THREE.MeshPhysicalMaterial;
+
+    const spec = PRODUCT_PRESETS[kind];
+    const mat = new THREE.MeshPhysicalMaterial({
+      name: key,
+      color: new THREE.Color('#ffffff'),
+      roughness: spec.roughness ?? 1,
+      metalness: spec.metalness ?? 0,
+      envMapIntensity: spec.envIntensity ?? 0.8,
+    });
+
+    if (spec.tex) {
+      const set = getTextureSet(spec.tex);
+      mat.normalMap = set.normalMap;
+      mat.roughnessMap = set.roughnessMap;
+      const n = (spec.normal ?? 1) * 0.72;
+      mat.normalScale.set(n, n);
+    }
+    if (spec.sheen) {
+      mat.sheen = spec.sheen;
+      mat.sheenRoughness = spec.sheenRoughness ?? 0.5;
+      mat.sheenColor = new THREE.Color(fallbackHex).lerp(new THREE.Color(1, 1, 1), 0.32);
+    }
+    if (spec.clearcoat) {
+      mat.clearcoat = spec.clearcoat;
+      mat.clearcoatRoughness = spec.clearcoatRoughness ?? 0.1;
+    }
+
+    const tex = this.texLoader.load(photoUrl, () => {
+      mat.needsUpdate = true;
+    });
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatPerMeter, repeatPerMeter);
+    tex.anisotropy = 8;
+    mat.map = tex;
+
     this.cache.set(key, mat);
     return mat;
   }

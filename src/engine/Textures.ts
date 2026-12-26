@@ -575,12 +575,25 @@ function panellingSet(seed: number): TextureSet {
   });
 }
 
+function suedeSet(seed: number): TextureSet {
+  return raster({ size: 512, tile: 0.35, normalStrength: 1.4 }, (u, v, px) => {
+    const brush = fbm(u, v, 4, 2, 4, seed);
+    const nap = fbm(u, v, 14, 14, 3, seed + 5);
+    const micro = valueNoise(u * 192, v * 192, 192, 192, seed + 13);
+    // Keep mean brightness near 0.94 so suede colors match exact photo hexes without darkening
+    setGrey(px, 0.87 + brush * 0.08 + nap * 0.05 + (micro - 0.5) * 0.04);
+    px.h = nap * 0.55 + micro * 0.45;
+    px.rough = 0.82 + brush * 0.12 + micro * 0.04;
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Registry with lazy caching
 // ---------------------------------------------------------------------------
 
 export type TextureKey =
   | 'fabric'
+  | 'suede'
   | 'linen'
   | 'velvet'
   | 'boucle'
@@ -610,6 +623,7 @@ export type TextureKey =
 
 const FACTORIES: Record<TextureKey, () => TextureSet> = {
   fabric: () => weaveSet(48, 0.12, 0.25, 11),
+  suede: () => suedeSet(19),
   linen: () => weaveSet(64, 0.1, 0.6, 12),
   velvet: () => velvetSet(13),
   boucle: () => boucleSet(14),
