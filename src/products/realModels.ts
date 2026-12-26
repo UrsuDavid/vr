@@ -1208,12 +1208,12 @@ function tandemSoftBed(i: BuildInput): THREE.Group {
   });
   const cuffMat = materials.custom('tandem-soft-cuff', () =>
     new THREE.MeshPhysicalMaterial({
-      color: '#464548',
+      color: '#2f2e31',
       roughness: 0.92,
       metalness: 0,
-      sheen: 0.45,
+      sheen: 0.42,
       sheenRoughness: 0.8,
-      sheenColor: new THREE.Color('#77767a'),
+      sheenColor: new THREE.Color('#646367'),
     }),
   );
   const mattressW = w - 0.09;
