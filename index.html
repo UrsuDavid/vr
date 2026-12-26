@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier VR — Realistic WebXR Interior Design Studio</title>
+    <meta
+      name="description"
+      content="Teleport into your custom home in VR or desktop. Place brand furniture at true 1:1 scale, customize colors, materials, sizes, walls, flooring, and physical daylight."
+    />
+    <meta name="theme-color" content="#141311" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-k43-ZaKd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BviX3kmK.css">
+  </head>
+  <body>
+    <svg aria-hidden="true" style="position:absolute;width:0;height:0;pointer-events:none">
+      <defs>
+        <filter id="cb-protanopia">
+          <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" />
+        </filter>
+        <filter id="cb-deuteranopia">
+          <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.700 0.300 0 0 0  0 0.300 0.700 0 0  0 0 0 1 0" />
+        </filter>
+        <filter id="cb-tritanopia">
+          <feColorMatrix type="matrix" values="0.950 0.050 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" />
+        </filter>
+      </defs>
+    </svg>
+    <div id="viewport" aria-label="3D VR Interior Viewport"></div>
+    <div id="ui-root"></div>
+  </body>
+</html>
